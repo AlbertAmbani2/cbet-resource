@@ -88,6 +88,9 @@ export interface Resource {
   rejectionReason?: string;
   downloadCount: number;
   rating: number;
+  priceKes: number;
+  pricingUpdatedAt?: string;
+  lastDownloaded?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -101,74 +104,23 @@ export interface ResourceUploadRequest {
 }
 
 // ============================================================================
-// Subscription & Payment Types
+// Material Payment Types
 // ============================================================================
 
-export type SubscriptionStatus =
-  | 'active'
-  | 'inactive'
-  | 'cancelled'
-  | 'past_due';
+export type MaterialPurchaseStatus = 'pending' | 'completed' | 'failed';
 
-export type PlanType =
-  | 'free'
-  | 'premium_monthly'
-  | 'premium_annual';
-
-export interface Subscription {
-  id: string;
-  trainerId: string;
-  subscriptionStatus: SubscriptionStatus;
-  planType: PlanType;
-  planAmount: number;
-  currency: string;
-  billingCycleStart?: string;
-  billingCycleEnd?: string;
-  autoRenew: boolean;
-  cancellationReason?: string;
-  cancelledAt?: string;
-  createdAt: string;
-  updatedAt: string;
+export interface MpesaStkResponse {
+  purchaseId: string;
+  checkoutRequestId: string;
+  message: string;
 }
 
-export type PaymentStatus =
-  | 'pending'
-  | 'success'
-  | 'failed'
-  | 'refunded';
-
-export type PaymentMethod =
-  | 'm_pesa'
-  | 'card'
-  | 'bank_transfer';
-
-export interface PaymentHistoryRecord {
-  id: string;
-  trainerId: string;
-  subscriptionId?: string;
-  amount: number;
-  currency: string;
-  status: PaymentStatus;
-  paymentMethod?: PaymentMethod;
-  paymentProviderId?: string;
-  receiptUrl?: string;
-  description: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface PaymentPlan {
-  id: string;
-  name: string;
-  planType: PlanType;
-  amount: number;
-  currency: string;
-  billingInterval: number;
-  features: string[];
-  description?: string;
-  active: boolean;
-  createdAt: string;
-  updatedAt: string;
+export interface MaterialAccessResponse {
+  purchased: boolean;
+  resourceId: string;
+  purchaseId?: string;
+  amountKes?: number;
+  paidAt?: string;
 }
 
 // ============================================================================
@@ -216,7 +168,7 @@ export interface ApiSuccess<T> {
 // HTTP Request/Response Types
 // ============================================================================
 
-export interface HttpResponse<T = any> {
+export interface HttpResponse<T = unknown> {
   status: number;
   data?: T;
   error?: string;

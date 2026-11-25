@@ -12,15 +12,15 @@ Full-stack application with a React frontend and Express/PostgreSQL backend. Sha
 src/
 ├── components/ui/           # Design primitives (Button, Card, Badge, Avatar, …)
 ├── features/
-│   ├── admin/               # AdminPage (pending-resource review)
+│   ├── admin/               # AdminPage (review, approve/reject, pricing)
 │   ├── auth/                # AuthProvider, AuthContext, SignInPage
-│   ├── dashboard/           # Portal pages: Overview, Profile, Resources, Subscription, Settings
+│   ├── dashboard/           # Portal pages: Overview, Profile, Resources, Settings
 │   ├── landing/             # LandingPage, Hero, HowItWorks, FAQ, TrainersHub, LandingSections
 │   ├── leaderboard/         # LeaderboardPage
 │   ├── onboarding/          # TrainerSignupModal, TrainerCTA, TrainerOnboarding
+│   ├── payments/            # MaterialDownloadButton, MaterialPurchaseModal
 │   ├── resources/           # ResourceBrowser, ResourceCard, ResourceReviewModal
 │   ├── resourceDetail/      # ResourceDetailPage
-│   ├── subscription/        # SubscriptionSection
 │   ├── trainer/             # Public TrainerProfilePage
 │   └── upload/              # ResourceUploadPage
 ├── layouts/                 # PublicLayout, TrainerLayout, Header, Footer
@@ -45,7 +45,7 @@ Routes are defined in `src/routes/index.tsx` and consumed by `App.tsx`:
 | Area | Layout | Routes |
 | --- | --- | --- |
 | Public marketing + profiles | `PublicLayout` (Header, Footer, signup modal) | `/`, `/signin`, `/leaderboard`, `/trainer/:id`, `/resources/:id` |
-| Trainer portal (auth required) | `TrainerLayout` (sidebar + topbar) | `/dashboard`, `/dashboard/resources`, `/dashboard/upload`, `/dashboard/profile`, `/dashboard/subscription`, `/dashboard/settings`, `/dashboard/admin` |
+| Trainer portal (auth required) | `TrainerLayout` (sidebar + topbar) | `/dashboard`, `/dashboard/resources`, `/dashboard/upload`, `/dashboard/profile`, `/dashboard/settings`, `/dashboard/admin` |
 
 `RequireAuth` redirects unauthenticated visitors to `/signin?next=<path>`. Legacy `/upload` and `/admin` URLs redirect into the portal. The marketing header no longer renders trainer controls; signed-in visitors get a single **Dashboard** link.
 
@@ -82,19 +82,35 @@ server/
 ├── src/
 │   ├── server.ts            # Express entry point
 │   ├── db.ts                # PostgreSQL pool & schema init
-│   ├── routes/              # Express route handlers
+│   ├── routes/              # Express route handlers (trainer, resource, admin, …)
 │   ├── controllers/         # Request handlers
-│   ├── middleware/           # Auth middleware
+│   ├── middleware/          # DB-validated auth + admin role guard
+│   ├── config/              # Upload limits + M-Pesa Daraja config/helpers
 │   └── seeds/               # Database seed scripts
-└── .env                     # PORT, DATABASE_URL, FRONTEND_URL
+└── .env                     # PORT, DATABASE_URL, FRONTEND_URL, MPESA_*
 ```
 
 ### API Pattern
 
 - RESTful routes under `/api/`
-- Auth via `x-trainer-id` header
+- Auth via `x-trainer-id` header, validated against the `trainers` table on protected routes
 - Error responses follow `{ "error": "message" }`
 - See [API.md](./API.md) for full reference
+
+### Per-material payments
+
+- `resources.price_kes` is the only price source; admins edit it, trainers upload with a
+  default price of `0`, and learners see either `Free` or `KES <amount>`.
+- Paid downloads are protected by `material_purchases`. A completed row grants permanent
+  access matched by an httpOnly purchase cookie or the phone number entered at checkout.
+- `POST /api/payments/mpesa/stk` starts Daraja STK Push; `POST /api/payments/mpesa/callback`
+  records the result idempotently. Access is polled from the browser and recoverable by
+  phone number.
+- Uploaded files still live under `server/uploads`, but `express.static('/uploads')` is
+  removed. All delivery goes through `GET /api/materials/:id/download`, which checks the
+  entitlement before streaming the file and incrementing `download_count`.
+- Legacy subscription/payment-plan tables remain in the database for compatibility but
+  have no active routes, UI, or shared constants.
 
 ## Data Flow
 

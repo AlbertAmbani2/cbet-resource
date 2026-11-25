@@ -22,27 +22,7 @@ export type ResourceStatus =
   | 'approved'
   | 'rejected';
 
-export type SubscriptionStatus = 
-  | 'active'
-  | 'inactive'
-  | 'cancelled'
-  | 'past_due';
-
-export type PlanType = 
-  | 'free'
-  | 'premium_monthly'
-  | 'premium_annual';
-
-export type PaymentStatus = 
-  | 'pending'
-  | 'success'
-  | 'failed'
-  | 'refunded';
-
-export type PaymentMethod = 
-  | 'm_pesa'
-  | 'card'
-  | 'bank_transfer';
+export type MaterialPurchaseStatus = 'pending' | 'completed' | 'failed';
 
 export interface TrainerSignupRequest {
   email: string;
@@ -92,6 +72,9 @@ export interface Resource {
   rejectionReason?: string;
   downloadCount: number;
   rating: number;
+  priceKes: number;
+  pricingUpdatedAt?: string;
+  lastDownloaded?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -104,51 +87,6 @@ export interface ResourceUploadRequest {
   cbetUnits?: string;
   trainerId?: string;
   file?: unknown; // File handling deferred to Phase 2 with multer setup
-}
-
-export interface Subscription {
-  id: string;
-  trainerId: string;
-  subscriptionStatus: SubscriptionStatus;
-  planType: PlanType;
-  planAmount: number;
-  currency: string;
-  billingCycleStart?: string;
-  billingCycleEnd?: string;
-  autoRenew: boolean;
-  cancellationReason?: string;
-  cancelledAt?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface PaymentHistoryRecord {
-  id: string;
-  trainerId: string;
-  subscriptionId?: string;
-  amount: number;
-  currency: string;
-  status: PaymentStatus;
-  paymentMethod?: PaymentMethod;
-  paymentProviderId?: string;
-  receiptUrl?: string;
-  description: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface PaymentPlan {
-  id: string;
-  name: string;
-  planType: PlanType;
-  amount: number;
-  currency: string;
-  billingInterval: number;
-  features: string[];
-  description?: string;
-  active: boolean;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface Review {

@@ -50,7 +50,7 @@ Returns server & database status.
 }
 ```
 
-**400 Errors:** `Email already registered`, `Password must be at least 8 characters`, `Department must be one of: ...`, `Email format is invalid`, `Password is required`, `Full name is required`
+**400 Errors:** `Email already registered`, `Password must be at least 8 characters with uppercase, lowercase, and a number`, `Department must be one of: ...`, `Email format is invalid`, `Password is required`, `Full name is required`
 
 ---
 
@@ -106,7 +106,31 @@ Public profile for any trainer.
 
 **Query params:** `page`, `limit`, `department`, `resourceType`, `search`
 
-Paginated list of resources.
+Paginated list of approved resources. Each resource includes `priceKes` (integer, KES); `0` means free.
+
+### `GET /api/resources/approved`
+
+Alias for the approved-resource list above.
+
+### `POST /api/resources/upload`
+
+**Headers:** `x-trainer-id: <uuid>`, `Content-Type: multipart/form-data`
+
+**Fields:** `title`, `department`, `resourceType`, `description`, `cbetUnits`, `file`
+
+Accepts PDF, DOC, DOCX, PPT, and PPTX files up to 10 MB. Creates the resource with
+`status: "pending_review"` and increments the trainer's `total_uploads`.
+
+**201 Success:** the created resource object.
+
+### `GET /api/trainers/me/resources`
+
+**Headers:** `x-trainer-id: <uuid>`
+
+**Query params:** `page`, `limit`
+
+Paginated list of all resources owned by the authenticated trainer, including pending and
+rejected submissions.
 
 ### `GET /api/resources/:resourceId/rating`
 
@@ -122,13 +146,78 @@ Review CRUD. Requires `x-trainer-id` header for write operations.
 
 ---
 
-## Analytics
+## Admin moderation
 
-### `POST /api/analytics/download`
+All admin endpoints require `x-trainer-id` for a trainer whose `is_admin` flag is true.
 
-**Body:** `{ "resourceId": "uuid" }`
+### `GET /api/admin/resources/pending`
 
-Tracks a download. 60-second cache prevents duplicate increments.
+Returns `{ "data": [...], "stats": { "pending": 0, "approved": 0, "rejected": 0 } }`.
+
+### `PUT /api/admin/resources/:resourceId/approve`
+
+Approves a pending resource, sets `approval_date` and `approved_by`, and makes it public.
+
+### `PUT /api/admin/resources/:resourceId/reject`
+
+**Body:** `{ "reason": "optional moderation note" }`
+
+Rejects a pending resource and records the reason for the owning trainer.
+
+`409` is returned when the resource is no longer pending review.
+
+### `GET /api/admin/resources`
+
+**Query params:** `status` (`all`, `pending_review`, `approved`, `rejected`)
+
+Returns all resources with trainer details, pricing, and
+`{ pending, approved, rejected, paid }` stats.
+
+### `PUT /api/admin/resources/:resourceId/pricing`
+
+**Body:** `{ "priceKes": 500 }`
+
+Sets a resource's one-time price in whole KES. `0` marks the material free. Prices are
+bounded to integers from `0` to `1000000`.
+
+---
+
+## Material payments
+
+### `POST /api/payments/mpesa/stk`
+
+**Body:** `{ "resourceId": "uuid", "phone": "0712345678" }`
+
+Starts an M-Pesa STK Push for a paid material. Kenyan phone numbers may be supplied as
+`07...` or `2547...` and are normalised to `254...`. The response is `202` with
+`purchaseId`, `checkoutRequestId`, and a customer message. An httpOnly access cookie is
+set so the browser keeps the entitlement for this purchase.
+
+`503` is returned until the M-Pesa sandbox/configuration variables are present.
+
+### `POST /api/payments/mpesa/callback`
+
+Daraja callback endpoint. Updates the matching `material_purchases` row to `completed`
+or `failed`. Duplicate callbacks are idempotent.
+
+### `GET /api/payments/materials/:resourceId/access`
+
+**Query params:** `phone`
+
+Returns `{ "purchased": true, "purchaseId": "...", "amountKes": 500, "paidAt": "..." }`
+when the cookie or phone number owns a completed purchase. Otherwise returns
+`{ "purchased": false }`. Learners can therefore recover access by entering the phone
+number used at checkout.
+
+### `GET /api/materials/:resourceId/download`
+
+Streams the material file with `Content-Disposition: attachment` and increments
+`download_count`. Free materials are public. Paid materials require either the purchase
+cookie or the `phone` query parameter for a completed purchase; otherwise `403` with
+`{ "error": "Payment required", "priceKes": 500 }` is returned.
+
+The old `POST /api/analytics/download` tracking endpoint has been retired. Downloads are
+counted only when the authorized download route serves the file.
 
 ---
 
@@ -150,4 +239,4 @@ All errors follow:
 { "error": "Human-readable message" }
 ```
 
-HTTP status codes: 400 (validation), 401 (auth), 404 (not found), 500 (server)
+HTTP status codes: 400 (validation), 401 (auth), 403 (forbidden), 404 (not found), 409 (invalid state), 500 (server)

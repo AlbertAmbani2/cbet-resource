@@ -253,7 +253,7 @@ describe('Auth Flow E2E Tests', () => {
             await userSetup.clear(bioInput as HTMLTextAreaElement)
             await userSetup.type(bioInput as HTMLTextAreaElement, 'Updated bio')
           }
-        } catch (e) {
+        } catch {
           // Form not loaded yet
         }
       })
@@ -270,7 +270,7 @@ describe('Auth Flow E2E Tests', () => {
           const putCalls = vi.mocked(fetch).mock.calls.filter(
             call =>
               call[0]?.toString().includes('/api/trainers/') &&
-              (call[1] as any)?.method === 'PUT',
+              (call[1] as RequestInit | undefined)?.method === 'PUT',
           )
           expect(putCalls.length).toBeGreaterThan(0)
         })

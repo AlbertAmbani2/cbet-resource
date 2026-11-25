@@ -4,62 +4,8 @@
  * Provides global state for authentication modals
  */
 
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
-
-type AuthMode = 'signup' | 'signin'
-
-interface FormData {
-  email: string
-  password: string
-  fullName: string
-  department: string
-}
-
-interface TrainerData {
-  id: string
-  email: string
-  fullName: string
-  department: string
-  createdAt: string
-  isVerified: boolean
-  isAdmin?: boolean
-}
-
-interface AuthContextType {
-  // Initialization State
-  isInitialized: boolean
-
-  // Modal State
-  isOpen: boolean
-  mode: AuthMode // 'signup' or 'signin'
-  currentStep: number
-
-  // Form Data
-  formData: FormData
-  isLoading: boolean
-  error: string | null
-  success: boolean
-  isExistingUser: boolean
-
-  // User Data (after signin)
-  trainerData: TrainerData | null
-
-  // Actions
-  openSignup: (source?: string) => void
-  openSignin: () => void
-  closeAuth: () => void
-  switchMode: (newMode: AuthMode) => void
-  nextStep: () => void
-  prevStep: () => void
-  updateFormData: (field: keyof FormData, value: string) => void
-  submitForm: () => Promise<void>
-  clearError: () => void
-  setSignupError: (message: string) => void
-  logout: () => void
-  updateTrainerData: (updatedTrainer: TrainerData) => void
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { AuthContext, type AuthMode, type FormData, type TrainerData } from './authContextDefinition'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -267,7 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false)
     }
-  }, [formData, mode, closeAuth, switchMode])
+  }, [formData, mode, closeAuth])
 
   return (
     <AuthContext.Provider
@@ -299,12 +245,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
-  }
-  return context
 }

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { query } from '../db.js';
 import { hashPassword, validatePasswordStrength } from '../passwordHelper.js';
+import { formatResourceResponse, type ResourceRow } from './resourceController.js';
 import {
   TrainerSignupRequest,
   TrainerProfileUpdate,
@@ -14,6 +15,23 @@ const VALID_DEPARTMENTS: TrainerDepartment[] = [
   'ICT', 'Business', 'Automotive', 'Hospitality',
   'Construction', 'Tourism', 'Health', 'Agriculture', 'Other'
 ];
+
+interface TrainerRow {
+  id: string;
+  email: string;
+  full_name: string;
+  department: TrainerDepartment;
+  created_at: string;
+  is_verified: boolean;
+  bio?: string | null;
+  institution?: string | null;
+  contact_email?: string | null;
+  verification_status?: string | null;
+  is_admin?: boolean;
+  total_uploads?: number;
+  total_downloads?: number;
+  updated_at?: string | null;
+}
 
 /**
  * Validate trainer signup request
@@ -88,7 +106,7 @@ export async function signup(req: Request, res: Response): Promise<void> {
     const result = await query(
       `INSERT INTO trainers (id, email, password, full_name, department, created_at, is_verified)
        VALUES ($1, $2, $3, $4, $5, NOW(), false)
-       RETURNING id, email, full_name, department, created_at, is_verified`,
+       RETURNING id, email, full_name, department, created_at, is_verified, is_admin`,
       [trainerId, email.toLowerCase(), hashedPassword, fullName, department]
     );
 
@@ -100,7 +118,8 @@ export async function signup(req: Request, res: Response): Promise<void> {
       fullName: trainer.full_name,
       department: trainer.department,
       createdAt: trainer.created_at,
-      isVerified: trainer.is_verified
+      isVerified: trainer.is_verified,
+      isAdmin: Boolean(trainer.is_admin)
     });
   } catch (error) {
     console.error('[Controller] Signup error:', error);
@@ -112,7 +131,7 @@ export async function signup(req: Request, res: Response): Promise<void> {
   }
 }
 
-function formatTrainerResponse(row: any): TrainerResponse {
+function formatTrainerResponse(row: TrainerRow): TrainerResponse {
   return {
     id: row.id,
     email: row.email,
@@ -120,14 +139,14 @@ function formatTrainerResponse(row: any): TrainerResponse {
     department: row.department,
     createdAt: row.created_at,
     isVerified: row.is_verified,
-    bio: row.bio,
-    institution: row.institution,
-    contactEmail: row.contact_email,
-    verificationStatus: row.verification_status,
+    bio: row.bio ?? undefined,
+    institution: row.institution ?? undefined,
+    contactEmail: row.contact_email ?? undefined,
+    verificationStatus: row.verification_status ?? undefined,
     isAdmin: row.is_admin,
     totalUploads: row.total_uploads,
     totalDownloads: row.total_downloads,
-    updatedAt: row.updated_at
+    updatedAt: row.updated_at ?? undefined
   };
 }
 
@@ -341,19 +360,7 @@ export async function getTrainerResources(req: Request, res: Response): Promise<
       [trainerId, 'approved', limitNum, offset]
     );
 
-    const resources = result.rows.map((row: any) => ({
-      id: row.id,
-      trainerId: row.trainer_id,
-      title: row.title,
-      department: row.department,
-      resourceType: row.resource_type,
-      description: row.description,
-      fileUrl: row.file_url,
-      status: row.status,
-      downloadCount: row.download_count,
-      rating: row.rating,
-      createdAt: row.created_at
-    }));
+    const resources = (result.rows as ResourceRow[]).map(formatResourceResponse);
 
     res.status(200).json({
       data: resources,

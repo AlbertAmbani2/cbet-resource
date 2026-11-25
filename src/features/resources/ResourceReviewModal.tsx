@@ -34,7 +34,7 @@ export function ResourceReviewModal({ resourceId, resourceTitle, onClose }: Reso
   }, [resourceId])
 
   useEffect(() => {
-    void fetchRating()
+    void Promise.resolve().then(fetchRating)
   }, [fetchRating, refreshKey])
 
   const handleReviewChanged = () => {

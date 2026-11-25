@@ -31,7 +31,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
       const body = await response.json()
       message = body.error || message
       details = body.details
-    } catch {}
+    } catch {
+      details = undefined
+    }
     throw new ApiError(message, response.status, details)
   }
   return response.json() as Promise<T>
@@ -43,13 +45,14 @@ export const api = {
     if (params) {
       Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v))
     }
-    return fetch(url.toString(), { headers: getAuthHeaders() }).then<T>(handleResponse)
+    return fetch(url.toString(), { headers: getAuthHeaders(), credentials: 'include' }).then<T>(handleResponse)
   },
 
   post<T>(path: string, body?: unknown): Promise<T> {
     return fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers: getAuthHeaders(),
+      credentials: 'include',
       body: body ? JSON.stringify(body) : undefined,
     }).then<T>(handleResponse)
   },
@@ -58,6 +61,7 @@ export const api = {
     return fetch(`${API_BASE_URL}${path}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
+      credentials: 'include',
       body: body ? JSON.stringify(body) : undefined,
     }).then<T>(handleResponse)
   },

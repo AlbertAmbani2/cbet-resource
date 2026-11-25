@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   Bell,
   ChevronDown,
-  CreditCard,
   ExternalLink,
   FolderOpen,
   LayoutDashboard,
@@ -24,7 +23,6 @@ const navItems = [
   { to: '/dashboard/resources', label: 'My Resources', icon: FolderOpen },
   { to: '/dashboard/upload', label: 'Upload Resource', icon: UploadCloud },
   { to: '/dashboard/profile', label: 'Profile', icon: UserRound },
-  { to: '/dashboard/subscription', label: 'Subscription', icon: CreditCard },
   { to: '/dashboard/settings', label: 'Settings', icon: Settings },
 ]
 

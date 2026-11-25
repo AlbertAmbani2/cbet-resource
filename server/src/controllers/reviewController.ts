@@ -5,17 +5,29 @@ import type { ReviewRequest, Review, RatingAggregate, ApiError } from '../types.
 
 const VALID_RATINGS = [1, 2, 3, 4, 5];
 
-function formatReview(row: any): Review {
+interface ReviewRow {
+  id: string;
+  resource_id: string;
+  trainer_id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  updated_at: string;
+  trainer_name?: string | null;
+  trainer_department?: string | null;
+}
+
+function formatReview(row: ReviewRow): Review {
   return {
     id: row.id,
     resourceId: row.resource_id,
     trainerId: row.trainer_id,
     rating: row.rating,
-    comment: row.comment,
+    comment: row.comment ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    trainerName: row.trainer_name,
-    trainerDepartment: row.trainer_department
+    trainerName: row.trainer_name ?? undefined,
+    trainerDepartment: row.trainer_department ?? undefined
   };
 }
 

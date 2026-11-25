@@ -39,8 +39,22 @@ const formatDate = (value?: string) =>
     ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : '—'
 
+const statusLabel: Record<string, string> = {
+  approved: 'Approved',
+  pending_review: 'Pending review',
+  rejected: 'Rejected',
+  draft: 'Draft',
+}
+
+const statusTone: Record<string, 'brand' | 'amber' | 'red' | 'slate'> = {
+  approved: 'brand',
+  pending_review: 'amber',
+  rejected: 'red',
+  draft: 'slate',
+}
+
 export default function MyResourcesPage() {
-  const { trainerId, loading: profileLoading } = useTrainerProfile()
+  const { loading: profileLoading } = useTrainerProfile()
   const [resources, setResources] = useState<Resource[]>([])
   const [page, setPage] = useState(1)
   const [pages, setPages] = useState(1)
@@ -49,11 +63,10 @@ export default function MyResourcesPage() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!trainerId) return
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<ResourcesResponse>(API_ENDPOINTS.TRAINER_RESOURCES(trainerId), {
+      const data = await api.get<ResourcesResponse>(API_ENDPOINTS.TRAINER_MY_RESOURCES, {
         page: String(page),
         limit: '9',
       })
@@ -65,7 +78,7 @@ export default function MyResourcesPage() {
     } finally {
       setLoading(false)
     }
-  }, [trainerId, page])
+  }, [page])
 
   useEffect(() => {
     void load()
@@ -76,7 +89,7 @@ export default function MyResourcesPage() {
       <PageHeader
         eyebrow="My resources"
         title="Your resource library"
-        description="Everything you have published. Upload new materials and keep sharing with the CBET community."
+        description="Track every upload, review moderation decisions, and keep sharing with the CBET community."
         actions={
           <Link to="/dashboard/upload">
             <Button leadingIcon={<UploadCloud size={15} />}>Upload resource</Button>
@@ -84,11 +97,11 @@ export default function MyResourcesPage() {
         }
       />
 
-      <div className="flex items-start gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-800">
+      <div className="flex items-start gap-2 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-xs text-brand-800">
         <Info size={15} className="mt-0.5 shrink-0" />
         <p>
-          This list shows approved resources. New uploads appear here once an administrator reviews and
-          publishes them.
+          New uploads appear here immediately as pending review. Only approved resources are visible in the
+          public catalogue.
         </p>
       </div>
 
@@ -109,7 +122,7 @@ export default function MyResourcesPage() {
       {!loading && !profileLoading && resources.length === 0 && (
         <EmptyState
           icon={FolderOpen}
-          title="No published resources yet"
+          title="No resources yet"
           description="Upload a lesson plan, notes, scheme of work, or assessment to start building your library."
           action={
             <Link to="/dashboard/upload">
@@ -129,7 +142,9 @@ export default function MyResourcesPage() {
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
                       <BookOpen size={18} />
                     </span>
-                    <Badge tone="brand">Approved</Badge>
+                    <Badge tone={statusTone[resource.status] ?? 'slate'}>
+                      {statusLabel[resource.status] ?? resource.status}
+                    </Badge>
                   </div>
 
                   <h3 className="mt-3 line-clamp-2 text-sm font-semibold text-slate-900">
@@ -138,6 +153,11 @@ export default function MyResourcesPage() {
                   <p className="mt-1 line-clamp-2 text-xs text-slate-500">
                     {resource.description || 'No description provided.'}
                   </p>
+                  {resource.status === 'rejected' && resource.rejectionReason && (
+                    <p className="mt-2 text-xs text-red-600">
+                      Reason: {resource.rejectionReason}
+                    </p>
+                  )}
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <Badge tone="slate">{typeLabel(resource.resourceType)}</Badge>
@@ -153,15 +173,21 @@ export default function MyResourcesPage() {
                         <Star size={12} /> {resource.rating ? Number(resource.rating).toFixed(1) : '—'}
                       </span>
                       <span className="hidden items-center gap-1 sm:inline-flex">
-                        <CalendarDays size={12} /> {formatDate(resource.createdAt)}
+                        <CalendarDays size={12} /> {formatDate(resource.uploadedAt ?? resource.createdAt)}
                       </span>
                     </span>
-                    <Link
-                      to={`/resources/${resource.id}`}
-                      className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-700"
-                    >
-                      Open <ArrowRight size={12} />
-                    </Link>
+                    {resource.status === 'approved' ? (
+                      <Link
+                        to={`/resources/${resource.id}`}
+                        className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-700"
+                      >
+                        Open <ArrowRight size={12} />
+                      </Link>
+                    ) : (
+                      <span className="text-xs font-medium text-slate-400">
+                        {resource.status === 'rejected' ? 'Not published' : 'Awaiting review'}
+                      </span>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -170,7 +196,7 @@ export default function MyResourcesPage() {
 
           <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm sm:flex-row">
             <p className="text-xs text-slate-500">
-              Showing {resources.length} of {total} published resources
+              Showing {resources.length} of {total} resources
             </p>
             <div className="flex items-center gap-2">
               <Button

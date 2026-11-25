@@ -1,6 +1,17 @@
 import { Request, Response } from 'express';
-import { query } from '../db.js';
-import type { Resource, ApiError } from '../types.js';
+import { unlink } from 'node:fs/promises';
+import path from 'node:path';
+import { v4 as uuidv4 } from 'uuid';
+import { getClient, query } from '../db.js';
+import { ALLOWED_UPLOAD_TYPES, UPLOAD_URL_PREFIX } from '../config/upload.js';
+import type { AuthRequest } from '../middleware/authMiddleware.js';
+import type {
+  Resource,
+  ApiError,
+  TrainerDepartment,
+  ResourceType,
+  ResourceStatus,
+} from '../types.js';
 
 interface GetResourcesQuery {
   page?: string;
@@ -11,25 +22,206 @@ interface GetResourcesQuery {
   search?: string;
 }
 
-function formatResourceResponse(row: any): Resource {
+export interface ResourceRow {
+  id: string;
+  trainer_id: string;
+  title: string;
+  department: TrainerDepartment;
+  resource_type: ResourceType;
+  description: string | null;
+  cbet_units: string | null;
+  file_url: string;
+  status: ResourceStatus;
+  uploaded_at: string;
+  approval_date: string | null;
+  approved_by: string | null;
+  rejection_reason: string | null;
+  download_count: number;
+  rating: number;
+  price_kes: number;
+  pricing_updated_at: string | null;
+  last_downloaded: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+const DEPARTMENTS: TrainerDepartment[] = [
+  'ICT',
+  'Business',
+  'Automotive',
+  'Hospitality',
+  'Construction',
+  'Tourism',
+  'Health',
+  'Agriculture',
+  'Other',
+];
+
+const RESOURCE_TYPES: ResourceType[] = [
+  'lesson_plan',
+  'notes',
+  'scheme_of_work',
+  'assessment',
+  'other',
+];
+
+export function formatResourceResponse(row: ResourceRow): Resource {
   return {
     id: row.id,
     trainerId: row.trainer_id,
     title: row.title,
     department: row.department,
     resourceType: row.resource_type,
-    description: row.description,
-    cbetUnits: row.cbet_units,
+    description: row.description ?? undefined,
+    cbetUnits: row.cbet_units ?? undefined,
     fileUrl: row.file_url,
     status: row.status,
-    uploadedAt: row.created_at,
-    approvalDate: row.approval_date,
-    approvedBy: row.approved_by,
+    uploadedAt: row.uploaded_at,
+    approvalDate: row.approval_date ?? undefined,
+    approvedBy: row.approved_by ?? undefined,
+    rejectionReason: row.rejection_reason ?? undefined,
     downloadCount: row.download_count,
     rating: row.rating,
+    priceKes: row.price_kes,
+    pricingUpdatedAt: row.pricing_updated_at ?? undefined,
+    lastDownloaded: row.last_downloaded ?? undefined,
     createdAt: row.created_at,
-    updatedAt: row.updated_at
+    updatedAt: row.updated_at,
   };
+}
+
+export async function uploadResource(req: Request, res: Response): Promise<void> {
+  const authRequest = req as AuthRequest;
+  const trainerId = authRequest.trainerId;
+
+  if (!trainerId) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
+  if (!req.file) {
+    res.status(400).json({ error: 'A file is required' });
+    return;
+  }
+
+  const extension = path.extname(req.file.originalname).toLowerCase();
+  if (!ALLOWED_UPLOAD_TYPES[extension]) {
+    await unlink(req.file.path).catch(() => undefined);
+    res.status(400).json({ error: 'Unsupported file type' });
+    return;
+  }
+
+  const body = req.body as Record<string, string | undefined>;
+  const title = body.title?.trim() ?? '';
+  const department = body.department as TrainerDepartment;
+  const resourceType = body.resourceType as ResourceType;
+  const description = body.description?.trim() || null;
+  const cbetUnits = body.cbetUnits?.trim() || null;
+
+  if (title.length < 3 || title.length > 120) {
+    await unlink(req.file.path).catch(() => undefined);
+    res.status(400).json({ error: 'Title must be between 3 and 120 characters' });
+    return;
+  }
+
+  if (!DEPARTMENTS.includes(department)) {
+    await unlink(req.file.path).catch(() => undefined);
+    res.status(400).json({ error: `Department must be one of: ${DEPARTMENTS.join(', ')}` });
+    return;
+  }
+
+  if (!RESOURCE_TYPES.includes(resourceType)) {
+    await unlink(req.file.path).catch(() => undefined);
+    res.status(400).json({ error: `Resource type must be one of: ${RESOURCE_TYPES.join(', ')}` });
+    return;
+  }
+
+  let client: Awaited<ReturnType<typeof getClient>> | null = null;
+
+  try {
+    client = await getClient();
+    await client.query('BEGIN');
+
+    const inserted = await client.query(
+      `INSERT INTO resources (
+        id, trainer_id, title, department, resource_type, description, cbet_units,
+        file_url, status, uploaded_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending_review', NOW())
+      RETURNING *`,
+      [
+        uuidv4(),
+        trainerId,
+        title,
+        department,
+        resourceType,
+        description,
+        cbetUnits,
+        `${UPLOAD_URL_PREFIX}/${path.basename(req.file.filename)}`,
+      ]
+    );
+
+    await client.query('UPDATE trainers SET total_uploads = total_uploads + 1 WHERE id = $1', [trainerId]);
+    await client.query('COMMIT');
+
+    res.status(201).json(formatResourceResponse(inserted.rows[0] as ResourceRow));
+  } catch (error) {
+    if (client) {
+      await client.query('ROLLBACK').catch(() => undefined);
+    }
+    await unlink(req.file.path).catch(() => undefined);
+    console.error('[Controller] Upload resource error:', error);
+    const err: ApiError = {
+      error: 'Failed to upload resource',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    };
+    res.status(500).json(err);
+  } finally {
+    client?.release();
+  }
+}
+
+export async function getMyResources(req: Request, res: Response): Promise<void> {
+  const trainerId = (req as AuthRequest).trainerId;
+
+  if (!trainerId) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
+  try {
+    const { page = '1', limit = '12' } = req.query as GetResourcesQuery;
+    const pageNum = Math.max(1, parseInt(page) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit) || 12));
+    const offset = (pageNum - 1) * limitNum;
+
+    const countResult = await query('SELECT COUNT(*) as count FROM resources WHERE trainer_id = $1', [trainerId]);
+    const total = parseInt(countResult.rows[0].count);
+
+    const result = await query(
+      `SELECT * FROM resources
+       WHERE trainer_id = $1
+       ORDER BY created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [trainerId, limitNum, offset]
+    );
+
+    res.status(200).json({
+      data: (result.rows as ResourceRow[]).map(formatResourceResponse),
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        pages: Math.ceil(total / limitNum),
+      },
+    });
+  } catch (error) {
+    console.error('[Controller] Get my resources error:', error);
+    const err: ApiError = {
+      error: 'Failed to retrieve your resources',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    };
+    res.status(500).json(err);
+  }
 }
 
 /**
@@ -46,7 +238,7 @@ export async function listResources(req: Request, res: Response): Promise<void> 
 
     // Build filter clauses
     const filters: string[] = ['status = $1'];
-    const params: any[] = ['approved'];
+    const params: (string | number)[] = ['approved'];
 
     if (department) {
       filters.push(`department = $${params.length + 1}`);
@@ -75,7 +267,7 @@ export async function listResources(req: Request, res: Response): Promise<void> 
     // Get paginated results
     params.push(limitNum, offset);
     const result = await query(
-      `SELECT * FROM resources 
+      `SELECT * FROM resources
        WHERE ${whereClause}
        ORDER BY approval_date DESC, download_count DESC
        LIMIT $${params.length - 1} OFFSET $${params.length}`,

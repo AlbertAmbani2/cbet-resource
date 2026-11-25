@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { ArrowLeft, Eye, EyeOff, Loader2, LockKeyhole, Mail } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
-import { useAuth } from './AuthContext'
+import { useAuth } from './useAuth'
 import { Avatar, Button } from '../../components/ui'
 
 export function SignInPage() {

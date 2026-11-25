@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Download, Loader, AlertTriangle, Award, User, Star, CheckCircle, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Loader, AlertTriangle, Award, User, Star, ExternalLink } from 'lucide-react'
 import { api } from '../../lib/api'
 import { API_ENDPOINTS } from '@shared/constants'
 import type { Resource, TrainerResponse, RatingAggregate } from '@shared/types'
 import ReviewSummary from '../resources/ReviewSummary'
 import { ReviewForm } from '../resources/ReviewForm'
 import { ReviewsList } from '../resources/ReviewsList'
+import MaterialDownloadButton from '../payments/MaterialDownloadButton'
 
 export default function ResourceDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -19,7 +20,6 @@ export default function ResourceDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [showReviewForm, setShowReviewForm] = useState(false)
-  const [downloadStatus, setDownloadStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
 
   const fetchData = useCallback(async () => {
     if (!id) return
@@ -27,11 +27,11 @@ export default function ResourceDetailPage() {
     setError(null)
 
     try {
-      const resourceData = await api.get<{ data: Resource }>(API_ENDPOINTS.RESOURCE_BY_ID(id))
-      setResource(resourceData.data)
+      const resourceData = await api.get<Resource>(API_ENDPOINTS.RESOURCE_BY_ID(id))
+      setResource(resourceData)
 
       const [trainerData, ratingData] = await Promise.all([
-        api.get<TrainerResponse>(API_ENDPOINTS.TRAINER_PROFILE(resourceData.data.trainerId)).catch(() => null),
+        api.get<TrainerResponse>(API_ENDPOINTS.TRAINER_PROFILE(resourceData.trainerId)).catch(() => null),
         api.get<RatingAggregate>(API_ENDPOINTS.RESOURCE_RATING(id)).catch(() => null),
       ])
       if (trainerData) setTrainer(trainerData)
@@ -47,22 +47,6 @@ export default function ResourceDetailPage() {
   useEffect(() => {
     void fetchData()
   }, [fetchData, refreshKey])
-
-  const handleDownload = async () => {
-    if (!resource) return
-    setDownloadStatus('loading')
-
-    try {
-      await api.post('/api/analytics/download', { resourceId: resource.id })
-      setDownloadStatus('success')
-      setTimeout(() => setDownloadStatus('idle'), 2000)
-    } catch {
-      setDownloadStatus('error')
-      setTimeout(() => setDownloadStatus('idle'), 3000)
-    }
-
-    window.open(resource.fileUrl, '_blank')
-  }
 
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return '—'
@@ -116,6 +100,13 @@ export default function ResourceDetailPage() {
                 Approved
               </span>
             )}
+            <span className={`text-xs font-medium rounded-full px-3 py-1 ${
+              resource.priceKes > 0
+                ? 'text-amber-700 bg-amber-50'
+                : 'text-brand-700 bg-brand-50'
+            }`}>
+              {resource.priceKes > 0 ? `KES ${resource.priceKes}` : 'Free'}
+            </span>
           </div>
 
           <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3">{resource.title}</h1>
@@ -155,19 +146,10 @@ export default function ResourceDetailPage() {
           )}
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={downloadStatus === 'loading'}
-              className="flex-1 rounded-2xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-700 transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
-            >
-              {downloadStatus === 'loading' ? (
-                <Loader size={16} className="animate-spin" />
-              ) : (
-                <Download size={16} />
-              )}
-              {downloadStatus === 'loading' ? 'Tracking...' : 'Download Resource'}
-            </button>
+            <MaterialDownloadButton
+              resource={resource}
+              className="flex-1 rounded-2xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-700 transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
+            />
             {trainer && (
               <Link
                 to={`/trainer/${resource.trainerId}`}
@@ -179,17 +161,6 @@ export default function ResourceDetailPage() {
               </Link>
             )}
           </div>
-
-          {downloadStatus === 'success' && (
-            <p className="mt-3 text-sm text-emerald-600 inline-flex items-center gap-1">
-              <CheckCircle size={14} /> Download tracked
-            </p>
-          )}
-          {downloadStatus === 'error' && (
-            <p className="mt-3 text-sm text-red-600 inline-flex items-center gap-1">
-              <AlertTriangle size={14} /> Download tracking failed
-            </p>
-          )}
         </div>
 
         {trainer && (

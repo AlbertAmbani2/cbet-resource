@@ -62,7 +62,7 @@ export default function Hero() {
             <div className="w-full flex items-center justify-center p-4 md:p-6">
               <div className="relative group w-full max-w-[460px] lg:max-w-[520px]">
                 <img
-                  src="/images/hero4.jpg"
+                  src="/images/hero4.png"
                   alt="TVET student working with tools"
                   className="w-full h-auto drop-shadow-[0_15px_30px_rgba(0,0,0,0.08)] transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                 />

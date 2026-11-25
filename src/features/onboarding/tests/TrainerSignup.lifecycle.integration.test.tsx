@@ -57,30 +57,20 @@ describe('Trainer signup lifecycle integration', () => {
     })
   })
 
-  it('retains entered form data while progressing and navigating back', async () => {
+  it('retains entered form data while completing the signup form', async () => {
     render(<SignupWithRouter />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Signup' }))
 
-    const emailInput = screen.getByLabelText('Email Address')
-    const passwordInput = screen.getByLabelText('Password')
-    fireEvent.change(emailInput, { target: { value: 'trainer@example.com' } })
-    fireEvent.change(passwordInput, { target: { value: 'SecurePass123!' } })
-    fireEvent.click(screen.getByText('Next'))
-
-    await waitFor(() => {
-      expect(screen.getByText('Your Profile')).toBeInTheDocument()
-    })
-
+    fireEvent.change(screen.getByLabelText('Email Address'), { target: { value: 'trainer@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'SecurePass123!' } })
     fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Jane Trainer' } })
-    fireEvent.click(screen.getByText('Back'))
-
-    await waitFor(() => {
-      expect(screen.getByText('Email & Password')).toBeInTheDocument()
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'ICT' }))
 
     expect(screen.getByLabelText('Email Address')).toHaveValue('trainer@example.com')
     expect(screen.getByLabelText('Password')).toHaveValue('SecurePass123!')
+    expect(screen.getByLabelText('Full Name')).toHaveValue('Jane Trainer')
+    expect(screen.getByRole('button', { name: 'ICT' })).toHaveClass('selected')
   })
 })
 

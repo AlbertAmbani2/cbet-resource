@@ -40,7 +40,7 @@ export default function ResourceUploadPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({})
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState | 'file', string>>>({})
 
   const updateField = (field: keyof FormState, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -50,13 +50,13 @@ export default function ResourceUploadPage() {
   }
 
   const validate = (): boolean => {
-    const errors: Partial<Record<keyof FormState, string>> = {}
+    const errors: Partial<Record<keyof FormState | 'file', string>> = {}
     if (!form.title.trim()) errors.title = 'Title is required'
     else if (form.title.length < 3) errors.title = 'Title must be at least 3 characters'
     if (!form.department) errors.department = 'Select a department'
     if (!form.resourceType) errors.resourceType = 'Select a resource type'
     if (!form.description.trim()) errors.description = 'Description is required'
-    if (!file) errors.resourceType = 'Select a file to upload'
+    if (!file) errors.file = 'Select a file to upload'
     setFieldErrors(errors)
     return Object.keys(errors).length === 0
   }
@@ -276,7 +276,7 @@ export default function ResourceUploadPage() {
                 >
                   <Upload size={28} className="mx-auto text-slate-400 mb-2" />
                   <p className="text-sm font-medium text-slate-600">Click to select a file</p>
-                  <p className="text-xs text-slate-400 mt-0.5">PDF, DOC, DOCX, PPT, PPTX (max 50 MB)</p>
+                  <p className="text-xs text-slate-400 mt-0.5">PDF, DOC, DOCX, PPT, PPTX (max 10 MB)</p>
                 </button>
               )}
               <input
@@ -286,6 +286,7 @@ export default function ResourceUploadPage() {
                 onChange={handleFileChange}
                 className="hidden"
               />
+              {fieldErrors.file && <p className="mt-1 text-xs text-red-600">{fieldErrors.file}</p>}
             </div>
 
             <button

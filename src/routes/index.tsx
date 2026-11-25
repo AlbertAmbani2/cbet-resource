@@ -12,7 +12,6 @@ const SignInPage = lazy(() => import('../features/auth').then(m => ({ default: m
 const OverviewPage = lazy(() => import('../features/dashboard').then(m => ({ default: m.OverviewPage })))
 const ProfilePage = lazy(() => import('../features/dashboard').then(m => ({ default: m.ProfilePage })))
 const MyResourcesPage = lazy(() => import('../features/dashboard').then(m => ({ default: m.MyResourcesPage })))
-const SubscriptionPage = lazy(() => import('../features/dashboard').then(m => ({ default: m.SubscriptionPage })))
 const SettingsPage = lazy(() => import('../features/dashboard').then(m => ({ default: m.SettingsPage })))
 const TrainerProfilePage = lazy(() => import('../features/trainer').then(m => ({ default: m.default })))
 const LeaderboardPage = lazy(() => import('../features/leaderboard').then(m => ({ default: m.default })))
@@ -61,7 +60,6 @@ export default function AppRoutes() {
           <Route path="resources" element={<SafePage><MyResourcesPage /></SafePage>} />
           <Route path="upload" element={<SafePage><ResourceUploadPage /></SafePage>} />
           <Route path="profile" element={<SafePage><ProfilePage /></SafePage>} />
-          <Route path="subscription" element={<SafePage><SubscriptionPage /></SafePage>} />
           <Route path="settings" element={<SafePage><SettingsPage /></SafePage>} />
           <Route path="admin" element={<SafePage><AdminPage /></SafePage>} />
         </Route>

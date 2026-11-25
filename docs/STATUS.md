@@ -1,19 +1,21 @@
 # Implementation Status
 
-> Last updated: **2026-10-22** · Commit: `e442fc5` (+ 1 uncommitted Hero change)
+> Last updated: **2026-11-24** · Uncommitted work: portal split + marketplace write APIs + per-material M-Pesa payments
 
 ## Stage Summary
 
-**Stage: Feature-complete frontend over a Phase-1 backend.**
+**Stage: per-material monetisation wired end to end in sandbox-ready form.**
 
-The UI surface for the whole product is built and routed. The backend implements the
-read-side marketplace (auth → browse → detail → review → analytics) but is missing the
-three write-side features the UI already renders. Those pages are presentational only —
-they call endpoints that return `404 Route not found`.
+The backend supports the publish loop (upload → pending review → admin approve/reject →
+public catalogue) and the learner purchase loop (price set by admin → STK Push → callback
+→ permanent entitlement → authorized download). Subscription UI/API/constants are gone;
+the legacy subscription tables remain dormant and unused.
 
 ```
 Landing · SignIn · Dashboard · Trainer Profile · Leaderboard · Resource Detail   ✅ wired
-Upload · Admin Approve/Reject · Subscription & Payments                          ⛔ backend missing
+Upload · Admin Approve/Reject · Admin Pricing                                    ✅ wired
+M-Pesa STK Push · Callback · Access Recovery · Paid Download                     ✅ wired (sandbox config required)
+Subscription Plans                                                               ✅ removed
 ```
 
 ---
@@ -27,11 +29,15 @@ Upload · Admin Approve/Reject · Subscription & Payments                       
 | Trainer profile (public) | `TrainerProfilePage.tsx` | `GET /api/trainers/:id` | + `GET /:id/resources` |
 | Profile update | `ProfileUpdateForm.tsx` | `PUT /api/trainers/:id` | `requireTrainerOwnership` |
 | Resource browse | `ResourceBrowser.tsx` | `GET /api/resources` | Pagination, dept/type/search filters synced to URL |
-| Resource detail | `ResourceDetailPage.tsx` | `GET /api/resources/:id` | + trainer + rating, download tracking |
+| Resource detail | `ResourceDetailPage.tsx` | `GET /api/resources/:id` | + trainer + rating + price/free badge |
 | Reviews | `ReviewsList.tsx`, `ReviewForm.tsx`, `ResourceReviewModal.tsx` | `GET/POST/PUT/DELETE /api/resources/:id/reviews` | Full CRUD |
 | Ratings | `ReviewSummary.tsx`, `StarRating.tsx` | `GET /api/resources/:id/rating` | Average + distribution |
-| Download analytics | `ResourceCard.tsx` | `POST /api/analytics/download`, `GET /api/analytics/resources/:id` | 60s duplicate suppression |
+| Paid/free download | `MaterialDownloadButton.tsx`, `ResourceCard.tsx` | `GET /api/materials/:id/download` | Cookie/phone entitlement; old tracking endpoint retired |
 | Leaderboard | `LeaderboardPage.tsx` | `GET /api/trainers/leaderboard` | Ranked by download count |
+| Resource upload | `ResourceUploadPage.tsx` | `POST /api/resources/upload` | Multipart file stored under `server/uploads`, row created as `pending_review`, default price `0` |
+| My resources | `MyResourcesPage.tsx` | `GET /api/trainers/me/resources` | Owner sees all submission statuses |
+| Admin moderation + pricing | `AdminPage.tsx` | `GET /api/admin/resources`, `PUT /:id/approve`, `/reject`, `/pricing` | Server-enforced `is_admin` guard; KES 0 = free |
+| M-Pesa purchase | `MaterialPurchaseModal.tsx`, `src/lib/materialAccess.ts` | `POST /api/payments/mpesa/stk`, `/callback`, `GET .../access` | STK Push sandbox flow + phone access recovery |
 
 ### Infrastructure in place
 
@@ -39,40 +45,44 @@ Upload · Admin Approve/Reject · Subscription & Payments                       
 - `src/lib/queryClient.ts` — React Query client (TanStack Query v5).
 - `src/routes/index.tsx` — all 8 routes, each wrapped in `ErrorBoundary` + `Suspense` via a `SafePage` wrapper.
 - Route-level code splitting; `LandingSections` and `SparklesCore` (~295 kB) lazy-loaded.
-- `server/src/db.ts` — 8 inline idempotent migrations: trainers, resources, downloads, subscriptions, payment_history, payment_plans, reviews + trainer profile columns. Payment plans seeded at boot.
+- `server/src/db.ts` — 9 inline idempotent migrations: trainers, resources, downloads, legacy subscription/payment tables, reviews, trainer profile columns, plus material pricing and `material_purchases`. Legacy plan seeds remain but are unused.
 - `server/src/seeds/resourceSeed.ts` — standalone seed script (`yarn seed:resources`).
 - `ErrorBoundary` component with fallback UI.
 
 ---
 
-## Not Implemented — Frontend Calls Missing Backend Endpoints
+## Subscription removal & per-material payments ✅
 
-These three feature groups are **fully built in React but have zero server-side
-implementation**. The `resources.status`, `trainers.is_admin`, `subscriptions`,
-`payment_history` and `payment_plans` tables already exist, so these are CRUD gaps
-rather than schema gaps.
+- `/dashboard/subscription`, `SubscriptionPage`, `SubscriptionSection`, `PAYMENT_PLANS`,
+  `PAYMENT_PLAN_DETAILS`, and subscription API constants/types are removed.
+- `subscriptions`, `payment_history`, and `payment_plans` tables/seeds remain in the DB
+  only as dormant legacy data; no application code reads or writes them.
+- Material price is the single monetisation source of truth: `resources.price_kes`, set
+  by admins through `PUT /api/admin/resources/:id/pricing`.
+- M-Pesa STK Push uses Node `fetch` against Daraja sandbox by default. Required env vars
+  are listed in `server/.env.example`. No SDK dependency was added.
+- The purchase cookie and phone-based lookup both resolve permanent access; no learner
+  account is required.
+- Raw `/uploads/*` static serving is removed. Files remain in `server/uploads` but are
+  only reachable through `GET /api/materials/:id/download`.
 
-### 1. Resource upload — `POST /api/resources/upload` ⛔
+### Still required before live sandbox testing
 
-- Called by `ResourceUploadPage.tsx:102` via `api.upload()` (multipart `FormData`, field `file`).
-- Server has **no** `POST` route on `/api/resources` — `resourceRoutes.ts` exposes only four `GET`s.
-- No `multer` dependency; `server/src/types.ts:106` states *"File handling deferred to Phase 2 with multer setup."*
-- Target column `resources.file_url VARCHAR(255) NOT NULL` exists but is unsatisfied by the current contract.
-- **Blocks:** the core trainer loop — a trainer can browse and review but cannot publish.
+- Set `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY`, `MPESA_SHORTCODE`,
+  and a publicly reachable `MPESA_CALLBACK_URL` (local tunnel is fine).
+- Production Daraja credentials, refunds, and card payments are out of scope.
 
-### 2. Admin moderation — `/api/admin/resources/{pending,approve,reject}` ⛔
+---
 
-- Called by `AdminPage.tsx:38,58,72` → `GET /api/admin/resources/pending`, `PUT /api/admin/resources/:id/approve`, `PUT /api/admin/resources/:id/reject`.
-- No `adminRoutes.ts` / `adminController.ts` exists; `/api/admin` is not mounted in `server.ts`.
-- `trainers.is_admin` column and `idx_trainers_is_admin` index exist; **no middleware reads the flag**.
-- **Blocks:** the moderation loop — newly uploaded resources stay `pending_review` forever.
+## Implemented in the marketplace phase ✅
 
-### 3. Subscriptions & payments ⛔
-
-- Called by `SubscriptionSection.tsx:23-25` → `GET /api/trainers/:id/subscription`, `GET /api/payment-plans`, `GET /api/trainers/:id/payments`.
-- `subscriptions`, `payment_history`, `payment_plans` tables exist and are seeded, but there is **no controller and no route** for any of them.
-- No payment-provider integration (no M-Pesa/Stripe client) — only the schema is in place.
-- **Blocks:** monetisation, and the "Premium" gating implied by `shared/constants.ts` `PAYMENT_PLAN_DETAILS`.
+- `POST /api/resources/upload` accepts multipart files up to 10 MB, stores them under
+  `server/uploads`, creates the row as `pending_review`, and increments `total_uploads`.
+- `GET /api/trainers/me/resources` gives owners a status-aware list of their submissions.
+- `GET /api/admin/resources/pending`, `PUT /api/admin/resources/:id/approve`, and
+  `PUT /api/admin/resources/:id/reject` implement moderation with server-side role checks.
+- `requireTrainerAuth` now verifies that the `x-trainer-id` value maps to a real trainer;
+  `requireAdmin` reads `trainers.is_admin`.
 
 ---
 
@@ -81,7 +91,7 @@ rather than schema gaps.
 These are confirmed defects, not speculation. The first was reproduced by running the
 build; the rest were confirmed by tracing the code against the migration schema.
 
-### B1 — The compiled backend cannot start (blocker) 🔴
+### B1 — The compiled backend cannot start (blocker) ✅ resolved
 
 ```
 $ cd server && node dist/server.js
@@ -99,7 +109,7 @@ extensions. TypeScript's `moduleResolution: "bundler"` does not error on this, a
 
 **Fix:** add `.js` to both imports in `signinController.ts`, then rebuild.
 
-### B2 — `approved_at` column does not exist (two call sites) 🔴
+### B2 — `approved_at` column does not exist (two call sites) ✅ resolved
 
 Migration 2 creates `resources.approval_date` (`db.ts:101`) and no later migration adds
 `approved_at`. Two places reference the non-existent column:
@@ -112,7 +122,7 @@ Migration 2 creates `resources.approval_date` (`db.ts:101`) and no later migrati
 **Fix:** change both to `approval_date`, or add an idempotent `ALTER TABLE resources ADD
 COLUMN IF NOT EXISTS approved_at TIMESTAMP` migration and use that name consistently.
 
-### B3 — Moderation bypass on direct resource fetch 🟠
+### B3 — Moderation bypass on direct resource fetch ✅ resolved
 
 `listResources` correctly filters `status = 'approved'` (`resourceController.ts:48`), but
 `getResourceById` (`resourceController.ts:116`) selects by id with **no status filter**.
@@ -128,26 +138,17 @@ anyone who knows its UUID — defeating the admin approve/reject workflow entire
 but the table has a distinct `uploaded_at` column (`db.ts:100`). The two are nearly
 identical in practice, so this is a silent inaccuracy rather than an outage.
 
-### B5 — Pricing mismatch between shared constants and seeded plans 🟡
+### B5 — Pricing mismatch between shared constants and seeded plans ✅ resolved
 
-| Plan | `shared/constants.ts` | `db.ts` seed |
-| --- | --- | --- |
-| Premium Monthly | 2,999 KES | 9,900 (99 KES) |
-| Premium Annual | 29,990 KES | 250,000 (2,500 KES) |
+The conflicting plan-price constants and plan UI/API were removed. Material price is now
+the only price: `resources.price_kes`, edited by admins and displayed as `Free` or
+`KES <amount>`. Legacy `payment_plans` rows remain dormant and are not used by the app.
 
-The front end and the database disagree on price. Pick one source of truth before the
-payment integration lands.
+### B6 — Password rules disagree across three places ✅ resolved
 
-### B6 — Password rules disagree across three places 🟡
-
-| Source | Rules |
-| --- | --- |
-| `shared/constants.ts` `VALIDATION.PASSWORD` | 8+, upper, lower, number, **special** |
-| `server/src/passwordHelper.ts:33` | 8+, upper, lower, number — **no special-char check** |
-| `docs/API.md:38` | "8+ chars, uppercase, lowercase, number" |
-
-The shared constant demands a character the server never enforces, so a password the UI
-rejects may still be accepted by the API.
+The canonical rule is 8+ characters with uppercase, lowercase, and a number. No special
+character is required. `shared/constants.ts` `VALIDATION.PASSWORD`, the signup modal
+validation/strength meter, `server/src/passwordHelper.ts`, and `docs/API.md` now agree.
 
 ---
 
@@ -155,13 +156,13 @@ rejects may still be accepted by the API.
 
 | # | Severity | Issue | Location |
 | --- | --- | --- | --- |
-| 1 | High | `requireTrainerAuth` only checks the `x-trainer-id` header is **present** — it never verifies the trainer exists. Any random UUID passes as a valid session. | `server/src/middleware/authMiddleware.ts:7` |
-| 2 | High | No role enforcement anywhere. There is no `requireAdmin` guard, so any future admin route must add one before shipping. | `server/src/middleware/authMiddleware.ts` |
+| 1 | High | ✅ Resolved: `requireTrainerAuth` now verifies that `x-trainer-id` maps to a real trainer before calling `next()`. | `server/src/middleware/authMiddleware.ts` |
+| 2 | High | ✅ Resolved: `requireAdmin` is implemented and applied to every `/api/admin` route. | `server/src/middleware/authMiddleware.ts` |
 | 3 | Medium | Auth is header-based only — no JWT, no session expiry, no server-side revocation. | `server/src/middleware/authMiddleware.ts` |
 | 4 | Medium | `server/package.json` defines `"test": "vitest"` but `vitest` is not a server devDependency and there are **no server test files**. `yarn test` in `server/` will fail. | `server/package.json:11` |
 | 5 | Medium | API client adoption is inconsistent. `src/lib/api.ts` is used only by the 4 newest features (upload, admin, subscription, resource detail); 10 older files still use raw `fetch`. | `src/features/**` |
 | 6 | Medium | `resourceController.ts:14` types its row as `any`, violating the project's own no-`any` rule (and hiding B3/B4). | `server/src/controllers/resourceController.ts:14` |
-| 7 | Low | Frontend tests cannot execute in this sandbox — the vitest worker fails to spawn (`Timeout waiting for worker to respond`) under both `forks` and `threads` pools. Needs verification on a normal machine. | `vitest.config.mjs` |
+| 7 | Low | ✅ Resolved: the flaky `forks` pool is now pinned to `threads` with one worker and no file parallelism in `vitest.config.mjs`. | `vitest.config.mjs` |
 | 9 | Low | `docs/API.md` documents only implemented endpoints, so the upload/admin/subscription endpoints the frontend calls are undocumented — correct today, but it hides the gap. It also lists `GET /api/resources/:resourceId/rating` under a heading implying a different path shape than `reviewRoutes.ts` registers. | `docs/API.md` |
 | 10 | Low | The removed `IMPLEMENTATION_PLAN.md` / `docs/IMPLEMENTATION.md` (deleted in `d1b2480`) leaves no roadmap of record. This file now carries that role. | — |
 | 11 | Low | `useTrainerSignup` is now a 5-line passthrough to `useAuth` — a vestigial indirection with no behaviour of its own. | `src/features/onboarding/hooks/useTrainerSignup.ts` |
@@ -172,31 +173,26 @@ rejects may still be accepted by the API.
 
 Ordered by what unblocks the most user-facing value.
 
-**P0 — Fix the blockers (do these before anything else)**
-1. **B1** — add `.js` to the two imports in `server/src/controllers/signinController.ts:2-3`; the compiled server currently cannot boot.
-2. **B2** — resolve `approved_at` vs `approval_date` in `resourceController.ts:145` and `resourceSeed.ts:217`; the seed command and the stats endpoint are both dead.
-3. **B3** — add a `status = 'approved'` filter to `getResourceById` before uploads exist, or moderation is bypassable from day one.
+**P0 — Completed**
+1. **B1/B2/B3** — boot, schema naming, and moderation-bypass blockers are fixed.
+2. Upload + admin moderation — wired end to end with local file storage and server-side role checks.
 
-**P1 — Make the marketplace loop closable**
-4. `POST /api/resources/upload` — add `multer`, accept the multipart `file`, persist to disk or object storage, write `file_url`, insert row with `status='pending_review'`.
-5. Admin moderation — add `adminRoutes.ts` + `adminController.ts`, mount at `/api/admin`, and add a `requireAdmin` middleware that reads `trainers.is_admin` (fixes issues #1 and #2 together).
+**P1 — Monetisation ✅ completed**
+3. Per-material pricing, one-time purchases, M-Pesa STK Push, callback, and access recovery are implemented.
+4. Subscription UI/API/constants removed; legacy tables left dormant.
+5. **B5** and **B6** resolved with single sources of truth.
+6. Sandbox credentials and a reachable callback URL are still needed for live provider testing.
 
-**P2 — Monetisation**
-6. Subscription CRUD against the existing tables + `GET /api/payment-plans`.
-7. Payment provider integration (M-Pesa / Stripe) writing to `payment_history`.
-8. Enforce plan limits server-side (the `free` plan's "Upload up to 5 resources" is currently a front-end promise only).
-9. Resolve **B5** (pricing) and **B6** (password rules) — pick a single source of truth for each.
+**P2 — Hardening**
+7. Real session tokens (JWT) replacing the raw `x-trainer-id` header. The header is now DB-validated, but it is still not a signed session.
+8. Add server test files + fix the `server` test script (Vitest is not installed there yet).
+9. Migrate the remaining raw `fetch` call sites onto `src/lib/api.ts`; replace remaining `any` row types.
+10. Frontend suite runs reliably with the pinned single-worker `threads` configuration.
 
-**P3 — Hardening**
-10. Real session tokens (JWT) replacing the raw `x-trainer-id` header; validate trainer existence on every authenticated request.
-11. Add server test files + fix the `yarn test` script.
-12. Migrate the remaining 10 `fetch` call sites onto `src/lib/api.ts`; replace the `any` row type in `resourceController.ts:14`.
-13. Re-run the frontend suite on a machine where the vitest worker can spawn.
-
-**P4 — Polish**
-14. Refresh `docs/ARCHITECTURE.md` and `docs/API.md` once P0/P1 land.
-15. Accessibility pass on the signup modal (ARIA labels, focus trap, keyboard nav) — flagged in `docs/DECISIONS.md` §6.
-16. Drop the vestigial `useTrainerSignup` passthrough hook.
+**P3 — Polish**
+11. Accessibility pass on the signup modal (ARIA labels, focus trap, keyboard nav) — flagged in `docs/DECISIONS.md` §6.
+12. Drop the vestigial `useTrainerSignup` passthrough hook.
+13. Revisit `docs/API.md` after monetisation endpoints land.
 
 ---
 
@@ -204,7 +200,7 @@ Ordered by what unblocks the most user-facing value.
 
 | Kind | Files | Tool | Status |
 | --- | --- | --- | --- |
-| Unit / integration | 5 | Vitest + jsdom | Written; **cannot run in this sandbox** (worker spawn timeout) |
+| Unit / integration | 5 | Vitest + jsdom | 22 passing with `--maxWorkers=1 --no-file-parallelism` |
 | E2E (excluded from default run) | 3 | Vitest + live backend | `authFlow`, `downloadTracking`, `logoutFlow` |
 | Backend | 0 | — | **None exist** |
 
@@ -315,7 +311,10 @@ npx tsc --noEmit -p server/tsconfig.json
 npm run build
 
 # Frontend tests
-npm run test
+npm run test -- --maxWorkers=1 --no-file-parallelism --reporter=dot
+
+# Lint
+npx eslint . --no-warn-ignored
 
 # Backend build
 cd server; yarn build
