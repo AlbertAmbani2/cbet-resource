@@ -54,7 +54,7 @@
   padding: 14px 32px;
   background: #0AA26D;
   color: white;
-  font-size: 15px;
+  font-size: var(--fs-base);
   box-shadow: 0 2px 8px rgba(59, 91, 219, 0.2);
 }
 
@@ -69,7 +69,7 @@
 }
 
 .cta-description {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: #475569;
   margin: 0;
   line-height: 1.5;
@@ -82,7 +82,7 @@
   background: white;
   color: #0f172a;
   border: 2px solid #e2e8f0;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 .trainer-cta--secondary:hover:not(:disabled) {
@@ -100,7 +100,7 @@
   background: #0AA26D;
   color: white;
   border: none;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 .trainer-cta--small:hover:not(:disabled) {
@@ -111,14 +111,14 @@
 @media (max-width: 768px) {
   .trainer-cta--primary {
     padding: 12px 24px;
-    font-size: 14px;
+    font-size: var(--fs-sm);
     width: 100%;
     justify-content: center;
   }
 
   .trainer-cta--secondary {
     padding: 10px 20px;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
 
   .trainer-cta-wrapper {

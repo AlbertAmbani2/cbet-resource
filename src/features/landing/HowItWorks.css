@@ -67,12 +67,12 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .flow-steps h4 {
   margin: 0 0 6px 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   color: var(--text-light);
 }
 

@@ -31,7 +31,7 @@ export default function Hero() {
             <div className="bg-emerald-50 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full w-fit mb-6">
               Empowering Kenyan Educators
             </div>
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 leading-tight mb-4">
+            <h1 className="text-4xl md:text-5xl lg:text-hero font-bold tracking-tighter text-slate-900 leading-display mb-4">
               Share, Discover & Download <span className="text-emerald-600">CBET Resources</span>
             </h1>
             <p className="text-slate-600 text-base md:text-lg max-w-xl mb-8 leading-relaxed">

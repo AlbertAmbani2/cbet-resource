@@ -62,7 +62,7 @@
 
 .nav-menu a {
   color: var(--text-secondary);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   font-weight: 500;
   transition: color 0.3s ease;
 }
@@ -118,7 +118,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-light);
   text-decoration: none;
@@ -131,7 +131,7 @@
 }
 
 .header-user {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-light);
   white-space: nowrap;
@@ -198,7 +198,7 @@
     display: block;
     width: 100%;
     padding: 12px 16px;
-    font-size: 0.95rem;
+    font-size: var(--fs-base);
     border-radius: 8px;
     text-align: left;
   }

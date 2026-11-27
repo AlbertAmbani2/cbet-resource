@@ -15,7 +15,7 @@
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
   border-radius: 20px;
-  font-size: 0.85rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -54,7 +54,7 @@
   background: transparent;
   border: none;
   color: var(--text-light);
-  font-size: 1.05rem;
+  font-size: var(--fs-base);
   font-weight: 500;
   cursor: pointer;
   display: flex;
@@ -87,7 +87,7 @@
 .faq-answer p {
   color: var(--text-secondary);
   line-height: 1.8;
-  font-size: 0.95rem;
+  font-size: var(--fs-sm);
 }
 
 @keyframes slideDown {
@@ -128,7 +128,7 @@
 }
 
 .stat-card h3 {
-  font-size: 0.85rem;
+  font-size: var(--fs-xs);
   color: var(--text-secondary);
   font-weight: 500;
   margin-bottom: 12px;
@@ -141,7 +141,7 @@
 }
 
 .stat-number {
-  font-size: 1.8rem;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   color: var(--text-light);
   margin-bottom: 8px;
@@ -152,7 +152,7 @@
 }
 
 .stat-card p {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
 }
 
@@ -173,7 +173,7 @@
 
   .faq-question {
     padding: 16px 20px;
-    font-size: 1rem;
+    font-size: var(--fs-base);
   }
 
   .faq-answer {
