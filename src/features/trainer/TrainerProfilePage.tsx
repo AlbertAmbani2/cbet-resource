@@ -16,8 +16,7 @@ import {
 import type { TrainerResponse, Resource } from '@shared/types'
 import { API_ENDPOINTS, RESOURCE_TYPES } from '@shared/constants'
 import { Avatar, Badge, Card, CardContent, EmptyState, Skeleton } from '../../components/ui'
-
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+import { ApiError, api } from '../../lib/api'
 
 const typeLabel = (value?: string) =>
   RESOURCE_TYPES.find(type => type.value === value)?.label ?? 'Resource'
@@ -39,29 +38,19 @@ export default function TrainerProfilePage() {
     setLoading(true)
 
     try {
-      const [profileRes, resourcesRes] = await Promise.all([
-        fetch(`${apiUrl}${API_ENDPOINTS.TRAINER_PROFILE(id)}`),
-        fetch(`${apiUrl}${API_ENDPOINTS.TRAINER_RESOURCES(id)}?limit=20`)
+      const [profileData, resourcesData] = await Promise.all([
+        api.get<TrainerResponse>(API_ENDPOINTS.TRAINER_PROFILE(id)),
+        api.get<{ data: Resource[] }>(API_ENDPOINTS.TRAINER_RESOURCES(id), { limit: '20' }),
       ])
 
-      if (!profileRes.ok) {
-        if (profileRes.status === 404) {
-          setError('Trainer not found')
-        } else {
-          throw new Error('Failed to load trainer profile')
-        }
-        return
-      }
-
-      const profileData = await profileRes.json() as TrainerResponse
       setTrainer(profileData)
-
-      if (resourcesRes.ok) {
-        const resourcesData = await resourcesRes.json()
-        setResources(resourcesData.data || [])
-      }
+      setResources(resourcesData.data || [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load profile')
+      if (err instanceof ApiError && err.status === 404) {
+        setError('Trainer not found')
+      } else {
+        setError(err instanceof Error ? err.message : 'Unable to load profile')
+      }
     } finally {
       setLoading(false)
     }

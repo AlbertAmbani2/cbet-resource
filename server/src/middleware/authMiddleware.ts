@@ -1,28 +1,28 @@
 import { Request, Response, NextFunction } from 'express';
 import { query } from '../db.js';
+import { getBearerToken, verifyAuthToken } from '../config/auth.js';
 
 export interface AuthRequest extends Request {
   trainerId?: string;
   isAdmin?: boolean;
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 export async function requireTrainerAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const trainerId = req.headers['x-trainer-id'] as string | undefined;
+  const token = getBearerToken(req.headers.authorization);
 
-  if (!trainerId || typeof trainerId !== 'string' || trainerId.trim().length === 0) {
-    res.status(401).json({ error: 'Unauthorized: x-trainer-id header is required' });
+  if (!token) {
+    res.status(401).json({ error: 'Unauthorized: bearer token is required' });
     return;
   }
 
-  if (!UUID_PATTERN.test(trainerId)) {
-    res.status(401).json({ error: 'Unauthorized: invalid trainer id' });
+  const claims = verifyAuthToken(token);
+  if (!claims) {
+    res.status(401).json({ error: 'Unauthorized: invalid or expired token' });
     return;
   }
 
   try {
-    const result = await query('SELECT id, is_admin FROM trainers WHERE id = $1', [trainerId]);
+    const result = await query('SELECT id, is_admin FROM trainers WHERE id = $1', [claims.trainerId]);
 
     if (result.rows.length === 0) {
       res.status(401).json({ error: 'Unauthorized: trainer not found' });

@@ -8,10 +8,12 @@ import ReviewSummary from '../resources/ReviewSummary'
 import { ReviewForm } from '../resources/ReviewForm'
 import { ReviewsList } from '../resources/ReviewsList'
 import MaterialDownloadButton from '../payments/MaterialDownloadButton'
+import { useAuth } from '../auth'
 
 export default function ResourceDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const trainerId = localStorage.getItem('trainerId')
+  const { trainerData } = useAuth()
+  const trainerId = trainerData?.id ?? null
 
   const [resource, setResource] = useState<Resource | null>(null)
   const [trainer, setTrainer] = useState<TrainerResponse | null>(null)
@@ -132,7 +134,7 @@ export default function ResourceDetailPage() {
               <p className="text-xs text-slate-500">Reviews</p>
             </div>
             <div className="text-center">
-              <p className="text-lg font-bold text-slate-900 text-sm">{formatDate(resource.approvalDate || resource.createdAt)}</p>
+              <p className="text-sm font-semibold text-slate-700">{formatDate(resource.approvalDate || resource.createdAt)}</p>
               <p className="text-xs text-slate-500">Published</p>
             </div>
           </div>

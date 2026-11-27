@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../features/auth'
+import { hasAuthToken } from '../lib/authToken'
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { isInitialized, trainerData } = useAuth()
@@ -17,7 +18,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     )
   }
 
-  if (!trainerData) {
+  if (!trainerData || !hasAuthToken()) {
     const next = encodeURIComponent(`${location.pathname}${location.search}`)
     return <Navigate to={`/signin?next=${next}`} replace />
   }

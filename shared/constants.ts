@@ -9,6 +9,9 @@
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+export const AUTH_TOKEN_STORAGE_KEY = 'cbet_auth_token';
+export const TRAINER_DATA_STORAGE_KEY = 'trainerData';
+
 export const API_ENDPOINTS = {
   // Health
   HEALTH: '/health',
@@ -27,6 +30,7 @@ export const API_ENDPOINTS = {
   TRAINER_LEADERBOARD: '/api/trainers/leaderboard',
 
   // Resources
+  RESOURCES: '/api/resources',
   RESOURCE_UPLOAD: '/api/resources/upload',
   TRAINER_RESOURCES: (trainerId: string) => `/api/trainers/${trainerId}/resources`,
   APPROVED_RESOURCES: '/api/resources/approved',
@@ -146,7 +150,6 @@ export const RESOURCE_STATUS_LABELS = {
 export const HTTP_HEADERS = {
   CONTENT_TYPE: 'Content-Type',
   CONTENT_TYPE_JSON: 'application/json',
-  TRAINER_ID_HEADER: 'x-trainer-id',
   AUTHORIZATION_HEADER: 'Authorization',
 } as const;
 

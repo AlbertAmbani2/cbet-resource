@@ -84,8 +84,8 @@ server/
 │   ├── db.ts                # PostgreSQL pool & schema init
 │   ├── routes/              # Express route handlers (trainer, resource, admin, …)
 │   ├── controllers/         # Request handlers
-│   ├── middleware/          # DB-validated auth + admin role guard
-│   ├── config/              # Upload limits + M-Pesa Daraja config/helpers
+│   ├── middleware/          # JWT bearer auth + admin role guard
+│   ├── config/              # Upload limits, JWT signing, M-Pesa Daraja helpers
 │   └── seeds/               # Database seed scripts
 └── .env                     # PORT, DATABASE_URL, FRONTEND_URL, MPESA_*
 ```
@@ -93,7 +93,7 @@ server/
 ### API Pattern
 
 - RESTful routes under `/api/`
-- Auth via `x-trainer-id` header, validated against the `trainers` table on protected routes
+- Auth via `Authorization: Bearer <jwt>`; the server verifies the token and reloads the trainer from the database on protected routes
 - Error responses follow `{ "error": "message" }`
 - See [API.md](./API.md) for full reference
 

@@ -1,4 +1,5 @@
 import { API_BASE_URL, HTTP_HEADERS } from '@shared/constants'
+import { getAuthorizationHeader } from './authToken'
 
 export class ApiError extends Error {
   status: number
@@ -13,13 +14,15 @@ export class ApiError extends Error {
 }
 
 function getAuthHeaders(): Record<string, string> {
-  const trainerId = localStorage.getItem('trainerId')
   const headers: Record<string, string> = {
     [HTTP_HEADERS.CONTENT_TYPE]: HTTP_HEADERS.CONTENT_TYPE_JSON,
   }
-  if (trainerId) {
-    headers[HTTP_HEADERS.TRAINER_ID_HEADER] = trainerId
+
+  const authorization = getAuthorizationHeader()
+  if (authorization) {
+    headers[HTTP_HEADERS.AUTHORIZATION_HEADER] = authorization
   }
+
   return headers
 }
 
@@ -70,18 +73,21 @@ export const api = {
     return fetch(`${API_BASE_URL}${path}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
+      credentials: 'include',
     }).then<T>(handleResponse)
   },
 
   upload<T>(path: string, formData: FormData): Promise<T> {
-    const trainerId = localStorage.getItem('trainerId')
     const headers: Record<string, string> = {}
-    if (trainerId) {
-      headers[HTTP_HEADERS.TRAINER_ID_HEADER] = trainerId
+    const authorization = getAuthorizationHeader()
+    if (authorization) {
+      headers[HTTP_HEADERS.AUTHORIZATION_HEADER] = authorization
     }
+
     return fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers,
+      credentials: 'include',
       body: formData,
     }).then<T>(handleResponse)
   },

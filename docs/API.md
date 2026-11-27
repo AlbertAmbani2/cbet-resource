@@ -46,7 +46,8 @@ Returns server & database status.
   "fullName": "John Trainer",
   "department": "ICT",
   "createdAt": "2026-...",
-  "isVerified": false
+  "isVerified": false,
+  "token": "signed-jwt"
 }
 ```
 
@@ -64,9 +65,24 @@ Returns server & database status.
 { "email": "trainer@example.com", "password": "SecurePass123!" }
 ```
 
-**200 Success:** Same shape as signup response.
+**200 Success:** Same shape as signup response, including `token`.
 
 **401 Errors:** `Email or password is incorrect`
+
+---
+
+## Authentication
+
+Signup and signin return a signed JWT in the `token` field. The frontend stores it in
+`localStorage` under `cbet_auth_token` and sends it on protected requests as:
+
+```http
+Authorization: Bearer <jwt>
+```
+
+`requireTrainerAuth` verifies the signature, expiry, issuer, and audience, then reloads the
+trainer from the database before setting `req.trainerId` and `req.isAdmin`. Legacy
+`x-trainer-id` requests are rejected.
 
 ---
 
@@ -74,7 +90,7 @@ Returns server & database status.
 
 ### `GET /api/trainers/me/profile`
 
-**Headers:** `x-trainer-id: <uuid>`
+**Headers:** `Authorization: Bearer <jwt>`
 
 Returns the authenticated trainer's full profile.
 
@@ -84,7 +100,7 @@ Public profile for any trainer.
 
 ### `PUT /api/trainers/:id`
 
-**Headers:** `x-trainer-id: <uuid>`
+**Headers:** `Authorization: Bearer <jwt>`
 
 **Body:**
 
@@ -114,7 +130,7 @@ Alias for the approved-resource list above.
 
 ### `POST /api/resources/upload`
 
-**Headers:** `x-trainer-id: <uuid>`, `Content-Type: multipart/form-data`
+**Headers:** `Authorization: Bearer <jwt>`, `Content-Type: multipart/form-data`
 
 **Fields:** `title`, `department`, `resourceType`, `description`, `cbetUnits`, `file`
 
@@ -125,7 +141,7 @@ Accepts PDF, DOC, DOCX, PPT, and PPTX files up to 10 MB. Creates the resource wi
 
 ### `GET /api/trainers/me/resources`
 
-**Headers:** `x-trainer-id: <uuid>`
+**Headers:** `Authorization: Bearer <jwt>`
 
 **Query params:** `page`, `limit`
 
@@ -138,7 +154,7 @@ Aggregate rating data (average, count, distribution).
 
 ### `GET/POST/PUT/DELETE /api/resources/:resourceId/reviews`
 
-Review CRUD. Requires `x-trainer-id` header for write operations.
+Review CRUD. Write operations require a Bearer token.
 
 ### `GET /api/resources/:resourceId/reviews/:reviewId`
 ### `PUT /api/resources/:resourceId/reviews/:reviewId`
@@ -148,7 +164,7 @@ Review CRUD. Requires `x-trainer-id` header for write operations.
 
 ## Admin moderation
 
-All admin endpoints require `x-trainer-id` for a trainer whose `is_admin` flag is true.
+All admin endpoints require a Bearer token for a trainer whose `is_admin` flag is true.
 
 ### `GET /api/admin/resources/pending`
 

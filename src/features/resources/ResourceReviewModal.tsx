@@ -2,12 +2,13 @@ import { useState, useEffect, useCallback } from 'react'
 import { X } from 'lucide-react'
 import { API_ENDPOINTS } from '@shared/constants'
 import type { RatingAggregate } from '@shared/types'
+import { useAuth } from '../auth'
+import { api } from '../../lib/api'
+import { hasAuthToken } from '../../lib/authToken'
 import ReviewSummary from './ReviewSummary'
 import { ReviewsList } from './ReviewsList'
 import { ReviewForm } from './ReviewForm'
 import './ReviewComponents.css'
-
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
 interface ResourceReviewModalProps {
   resourceId: string
@@ -19,15 +20,13 @@ export function ResourceReviewModal({ resourceId, resourceTitle, onClose }: Reso
   const [aggregate, setAggregate] = useState<RatingAggregate | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
-  const trainerId = localStorage.getItem('trainerId')
+  const { trainerData } = useAuth()
+  const trainerId = trainerData?.id ?? null
 
   const fetchRating = useCallback(async () => {
     try {
-      const response = await fetch(`${apiUrl}${API_ENDPOINTS.RESOURCE_RATING(resourceId)}`)
-      if (response.ok) {
-        const data = await response.json()
-        setAggregate(data)
-      }
+      const data = await api.get<RatingAggregate>(API_ENDPOINTS.RESOURCE_RATING(resourceId))
+      setAggregate(data)
     } catch {
       // Silently fail — rating is non-critical
     }
@@ -59,7 +58,9 @@ export function ResourceReviewModal({ resourceId, resourceTitle, onClose }: Reso
           <ReviewSummary
             aggregate={aggregate}
             reviews={[]}
-            onWriteReview={() => setShowForm(true)}
+            onWriteReview={() => {
+              if (hasAuthToken()) setShowForm(true)
+            }}
             trainerId={trainerId}
           />
 

@@ -47,6 +47,10 @@ export interface TrainerResponse {
   updatedAt?: string;
 }
 
+export interface AuthResponse extends TrainerResponse {
+  token: string;
+}
+
 export interface TrainerProfileUpdate {
   fullName?: string;
   bio?: string;

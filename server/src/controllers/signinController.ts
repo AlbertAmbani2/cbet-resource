@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import { query } from '../db.js'
 import { validatePassword } from '../passwordHelper.js'
 import { ApiError } from '../types.js'
+import { signAuthToken } from '../config/auth.js'
 
 /**
  * POST /api/trainers/signin
@@ -61,7 +62,8 @@ export async function signin(req: Request, res: Response): Promise<void> {
       department: trainer.department,
       createdAt: trainer.created_at,
       isVerified: trainer.is_verified,
-      isAdmin: Boolean(trainer.is_admin)
+      isAdmin: Boolean(trainer.is_admin),
+      token: signAuthToken({ id: trainer.id, isAdmin: Boolean(trainer.is_admin) })
     })
   } catch (error) {
     console.error('[Controller] Signin error:', error)

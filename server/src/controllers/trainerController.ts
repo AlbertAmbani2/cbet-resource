@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { query } from '../db.js';
 import { hashPassword, validatePasswordStrength } from '../passwordHelper.js';
 import { formatResourceResponse, type ResourceRow } from './resourceController.js';
+import { signAuthToken } from '../config/auth.js';
 import {
   TrainerSignupRequest,
   TrainerProfileUpdate,
@@ -119,7 +120,8 @@ export async function signup(req: Request, res: Response): Promise<void> {
       department: trainer.department,
       createdAt: trainer.created_at,
       isVerified: trainer.is_verified,
-      isAdmin: Boolean(trainer.is_admin)
+      isAdmin: Boolean(trainer.is_admin),
+      token: signAuthToken({ id: trainer.id, isAdmin: Boolean(trainer.is_admin) })
     });
   } catch (error) {
     console.error('[Controller] Signup error:', error);

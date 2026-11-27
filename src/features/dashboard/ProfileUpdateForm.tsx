@@ -1,11 +1,10 @@
 import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { CheckCircle2, Loader2, Save } from 'lucide-react'
-import { API_ENDPOINTS, DEPARTMENTS, HTTP_HEADERS } from '@shared/constants'
+import { API_ENDPOINTS, DEPARTMENTS } from '@shared/constants'
 import type { TrainerProfileUpdate, TrainerResponse, TrainerDepartment } from '@shared/types'
 import { Button } from '../../components/ui'
-
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+import { api } from '../../lib/api'
 
 interface ProfileUpdateFormProps {
   profile: TrainerResponse
@@ -33,17 +32,6 @@ export function ProfileUpdateForm({ profile, onSuccess }: ProfileUpdateFormProps
     setContactEmail(profile.contactEmail || '')
   }, [profile])
 
-  const buildHeaders = () => {
-    const trainerId = localStorage.getItem('trainerId')
-    const headers: Record<string, string> = {
-      [HTTP_HEADERS.CONTENT_TYPE]: HTTP_HEADERS.CONTENT_TYPE_JSON
-    }
-    if (trainerId) {
-      headers[HTTP_HEADERS.TRAINER_ID_HEADER] = trainerId
-    }
-    return headers
-  }
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
@@ -59,18 +47,10 @@ export function ProfileUpdateForm({ profile, onSuccess }: ProfileUpdateFormProps
     }
 
     try {
-      const response = await fetch(`${apiUrl}${API_ENDPOINTS.TRAINER_UPDATE_PROFILE(profile.id)}`, {
-        method: 'PUT',
-        headers: buildHeaders(),
-        body: JSON.stringify(payload)
-      })
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => null)
-        throw new Error(body?.error || 'Unable to update profile')
-      }
-
-      const updated = (await response.json()) as TrainerResponse
+      const updated = await api.put<TrainerResponse>(
+        API_ENDPOINTS.TRAINER_UPDATE_PROFILE(profile.id),
+        payload
+      )
       setSuccessMessage('Profile updated successfully.')
       onSuccess(updated)
     } catch (err) {

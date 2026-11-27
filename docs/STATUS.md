@@ -24,7 +24,7 @@ Subscription Plans                                                              
 
 | Area | Frontend | Backend | Notes |
 | --- | --- | --- | --- |
-| Signup / Signin | `AuthContext.tsx`, `SignInPage.tsx` | `POST /api/trainers/signup`, `/signin` | Session persisted in `localStorage` (`trainerData`, `trainerId`) |
+| Signup / Signin | `AuthContext.tsx`, `SignInPage.tsx` | `POST /api/trainers/signup`, `/signin` | Session persisted in `localStorage` (`cbet_auth_token`, `trainerData`) |
 | Trainer profile (me) | `DashboardPage.tsx` | `GET /api/trainers/me/profile` | Guarded by `requireTrainerAuth` |
 | Trainer profile (public) | `TrainerProfilePage.tsx` | `GET /api/trainers/:id` | + `GET /:id/resources` |
 | Profile update | `ProfileUpdateForm.tsx` | `PUT /api/trainers/:id` | `requireTrainerOwnership` |
@@ -41,7 +41,7 @@ Subscription Plans                                                              
 
 ### Infrastructure in place
 
-- `src/lib/api.ts` — typed API client (`get`/`post`/`put`/`delete`/`upload`) with `ApiError` + `x-trainer-id` header injection.
+- `src/lib/api.ts` — typed API client (`get`/`post`/`put`/`delete`/`upload`) with `ApiError` + Bearer token injection from `src/lib/authToken.ts`.
 - `src/lib/queryClient.ts` — React Query client (TanStack Query v5).
 - `src/routes/index.tsx` — all 8 routes, each wrapped in `ErrorBoundary` + `Suspense` via a `SafePage` wrapper.
 - Route-level code splitting; `LandingSections` and `SparklesCore` (~295 kB) lazy-loaded.
@@ -81,8 +81,8 @@ Subscription Plans                                                              
 - `GET /api/trainers/me/resources` gives owners a status-aware list of their submissions.
 - `GET /api/admin/resources/pending`, `PUT /api/admin/resources/:id/approve`, and
   `PUT /api/admin/resources/:id/reject` implement moderation with server-side role checks.
-- `requireTrainerAuth` now verifies that the `x-trainer-id` value maps to a real trainer;
-  `requireAdmin` reads `trainers.is_admin`.
+- `requireTrainerAuth` now verifies a signed Bearer token and reloads the trainer from the
+  database; `requireAdmin` reads `trainers.is_admin`.
 
 ---
 
@@ -156,14 +156,14 @@ validation/strength meter, `server/src/passwordHelper.ts`, and `docs/API.md` now
 
 | # | Severity | Issue | Location |
 | --- | --- | --- | --- |
-| 1 | High | ✅ Resolved: `requireTrainerAuth` now verifies that `x-trainer-id` maps to a real trainer before calling `next()`. | `server/src/middleware/authMiddleware.ts` |
+| 1 | High | ✅ Resolved: `requireTrainerAuth` verifies a signed Bearer token and maps it to a real trainer before calling `next()`. | `server/src/middleware/authMiddleware.ts` |
 | 2 | High | ✅ Resolved: `requireAdmin` is implemented and applied to every `/api/admin` route. | `server/src/middleware/authMiddleware.ts` |
-| 3 | Medium | Auth is header-based only — no JWT, no session expiry, no server-side revocation. | `server/src/middleware/authMiddleware.ts` |
-| 4 | Medium | `server/package.json` defines `"test": "vitest"` but `vitest` is not a server devDependency and there are **no server test files**. `yarn test` in `server/` will fail. | `server/package.json:11` |
-| 5 | Medium | API client adoption is inconsistent. `src/lib/api.ts` is used only by the 4 newest features (upload, admin, subscription, resource detail); 10 older files still use raw `fetch`. | `src/features/**` |
+| 3 | Medium | ✅ Resolved: signed JWTs replace raw header auth, with expiry via `JWT_EXPIRES_IN`. Revocation is expiry-based; logout clears client storage. | `server/src/config/auth.ts`, `server/src/middleware/authMiddleware.ts` |
+| 4 | Medium | ✅ Resolved: Vitest is installed in `server/`, `test` runs `vitest run`, and auth middleware/token tests pass. | `server/package.json`, `server/tests/` |
+| 5 | Medium | ✅ Resolved: app auth/data requests use `src/lib/api.ts`; raw `fetch` remains only inside the API client and e2e mocks. | `src/lib/api.ts`, `src/features/**` |
 | 6 | Medium | `resourceController.ts:14` types its row as `any`, violating the project's own no-`any` rule (and hiding B3/B4). | `server/src/controllers/resourceController.ts:14` |
 | 7 | Low | ✅ Resolved: the flaky `forks` pool is now pinned to `threads` with one worker and no file parallelism in `vitest.config.mjs`. | `vitest.config.mjs` |
-| 9 | Low | `docs/API.md` documents only implemented endpoints, so the upload/admin/subscription endpoints the frontend calls are undocumented — correct today, but it hides the gap. It also lists `GET /api/resources/:resourceId/rating` under a heading implying a different path shape than `reviewRoutes.ts` registers. | `docs/API.md` |
+| 9 | Low | `docs/API.md` documents core auth/profile/resource/review/admin endpoints; payment and material-download endpoints are not yet fully documented. | `docs/API.md` |
 | 10 | Low | The removed `IMPLEMENTATION_PLAN.md` / `docs/IMPLEMENTATION.md` (deleted in `d1b2480`) leaves no roadmap of record. This file now carries that role. | — |
 | 11 | Low | `useTrainerSignup` is now a 5-line passthrough to `useAuth` — a vestigial indirection with no behaviour of its own. | `src/features/onboarding/hooks/useTrainerSignup.ts` |
 
@@ -183,11 +183,11 @@ Ordered by what unblocks the most user-facing value.
 5. **B5** and **B6** resolved with single sources of truth.
 6. Sandbox credentials and a reachable callback URL are still needed for live provider testing.
 
-**P2 — Hardening**
-7. Real session tokens (JWT) replacing the raw `x-trainer-id` header. The header is now DB-validated, but it is still not a signed session.
-8. Add server test files + fix the `server` test script (Vitest is not installed there yet).
-9. Migrate the remaining raw `fetch` call sites onto `src/lib/api.ts`; replace remaining `any` row types.
-10. Frontend suite runs reliably with the pinned single-worker `threads` configuration.
+**P2 — Hardening — completed**
+7. ✅ Signed JWT bearer tokens replace the raw `x-trainer-id` header; token state is stored in `cbet_auth_token`.
+8. ✅ Added server Vitest config and auth tests; fixed the `server` test script.
+9. ✅ Migrated app raw `fetch` call sites onto `src/lib/api.ts`. The remaining `any` row types are still future cleanup.
+10. ✅ Frontend suite runs reliably with the pinned single-worker `threads` configuration.
 
 **P3 — Polish**
 11. Accessibility pass on the signup modal (ARIA labels, focus trap, keyboard nav) — flagged in `docs/DECISIONS.md` §6.
