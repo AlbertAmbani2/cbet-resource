@@ -9,6 +9,9 @@
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+export const AUTH_TOKEN_STORAGE_KEY = 'cbet_auth_token';
+export const TRAINER_DATA_STORAGE_KEY = 'trainerData';
+
 export const API_ENDPOINTS = {
   // Health
   HEALTH: '/health',
@@ -20,12 +23,14 @@ export const API_ENDPOINTS = {
   // Trainer Profile
   TRAINER_PROFILE: (trainerId: string) => `/api/trainers/${trainerId}`,
   TRAINER_ME_PROFILE: '/api/trainers/me/profile',
+  TRAINER_MY_RESOURCES: '/api/trainers/me/resources',
   TRAINER_UPDATE_PROFILE: (trainerId: string) => `/api/trainers/${trainerId}`,
 
   // Leaderboard
   TRAINER_LEADERBOARD: '/api/trainers/leaderboard',
 
   // Resources
+  RESOURCES: '/api/resources',
   RESOURCE_UPLOAD: '/api/resources/upload',
   TRAINER_RESOURCES: (trainerId: string) => `/api/trainers/${trainerId}/resources`,
   APPROVED_RESOURCES: '/api/resources/approved',
@@ -38,15 +43,15 @@ export const API_ENDPOINTS = {
 
   // Admin
   ADMIN_PENDING_RESOURCES: '/api/admin/resources/pending',
+  ADMIN_RESOURCES: '/api/admin/resources',
   ADMIN_APPROVE_RESOURCE: (resourceId: string) => `/api/admin/resources/${resourceId}/approve`,
   ADMIN_REJECT_RESOURCE: (resourceId: string) => `/api/admin/resources/${resourceId}/reject`,
+  ADMIN_SET_RESOURCE_PRICING: (resourceId: string) => `/api/admin/resources/${resourceId}/pricing`,
 
-  // Subscriptions
-  SUBSCRIPTION_STATUS: (trainerId: string) => `/api/trainers/${trainerId}/subscription`,
-  SUBSCRIPTION_UPDATE: (trainerId: string) => `/api/trainers/${trainerId}/subscription`,
-  SUBSCRIPTION_CANCEL: (trainerId: string) => `/api/trainers/${trainerId}/subscription/cancel`,
-  PAYMENT_PLANS: '/api/payment-plans',
-  PAYMENT_HISTORY: (trainerId: string) => `/api/trainers/${trainerId}/payments`,
+  // Material payments
+  MPESA_STK: '/api/payments/mpesa/stk',
+  MATERIAL_ACCESS: (resourceId: string) => `/api/payments/materials/${resourceId}/access`,
+  MATERIAL_DOWNLOAD: (resourceId: string) => `/api/materials/${resourceId}/download`,
 } as const;
 
 // ============================================================================
@@ -66,8 +71,7 @@ export const VALIDATION = {
     REQUIRE_UPPERCASE: true,
     REQUIRE_LOWERCASE: true,
     REQUIRE_NUMBER: true,
-    REQUIRE_SPECIAL: true,
-    ERROR_MESSAGE: 'Password must be at least 8 characters with uppercase, lowercase, number, and special character',
+    ERROR_MESSAGE: 'Password must be at least 8 characters with uppercase, lowercase, and a number',
   },
   FULL_NAME: {
     MIN_LENGTH: 2,
@@ -140,45 +144,12 @@ export const RESOURCE_STATUS_LABELS = {
 } as const;
 
 // ============================================================================
-// Payment Plans
-// ============================================================================
-
-export const PAYMENT_PLANS = {
-  FREE: 'free',
-  PREMIUM_MONTHLY: 'premium_monthly',
-  PREMIUM_ANNUAL: 'premium_annual',
-} as const;
-
-export const PAYMENT_PLAN_DETAILS = {
-  free: {
-    name: 'Free',
-    amount: 0,
-    currency: 'KES',
-    features: ['Upload up to 5 resources', 'Basic analytics'],
-  },
-  premium_monthly: {
-    name: 'Premium Monthly',
-    amount: 2999,
-    currency: 'KES',
-    billingInterval: 30,
-    features: ['Unlimited uploads', 'Advanced analytics', 'Priority support'],
-  },
-  premium_annual: {
-    name: 'Premium Annual',
-    amount: 29990,
-    currency: 'KES',
-    billingInterval: 365,
-    features: ['Unlimited uploads', 'Advanced analytics', 'Priority support', '20% discount'],
-  },
-} as const;
-
-// ============================================================================
 // HTTP Headers
 // ============================================================================
 
 export const HTTP_HEADERS = {
+  CONTENT_TYPE: 'Content-Type',
   CONTENT_TYPE_JSON: 'application/json',
-  TRAINER_ID_HEADER: 'x-trainer-id',
   AUTHORIZATION_HEADER: 'Authorization',
 } as const;
 

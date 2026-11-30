@@ -275,6 +275,42 @@ export async function runMigrations(): Promise<void> {
     `);
     console.log('[Migrations] Reviews indexes completed');
 
+    // Migration 9: Add per-material pricing and one-time purchases
+    console.log('[Migrations] Migration 9: Adding material pricing and purchases...');
+    await query(`
+      ALTER TABLE resources ADD COLUMN IF NOT EXISTS price_kes INTEGER NOT NULL DEFAULT 0 CHECK (price_kes >= 0);
+      ALTER TABLE resources ADD COLUMN IF NOT EXISTS pricing_updated_at TIMESTAMP;
+      ALTER TABLE resources ADD COLUMN IF NOT EXISTS pricing_updated_by UUID REFERENCES trainers(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_resources_price_kes ON resources(price_kes);
+
+      CREATE TABLE IF NOT EXISTS material_purchases (
+        id UUID PRIMARY KEY,
+        resource_id UUID NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+        buyer_msisdn VARCHAR(20) NOT NULL,
+        buyer_trainer_id UUID REFERENCES trainers(id) ON DELETE SET NULL,
+        amount_kes INTEGER NOT NULL CHECK (amount_kes >= 0),
+        currency VARCHAR(3) NOT NULL DEFAULT 'KES',
+        status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'completed', 'failed')),
+        payment_provider VARCHAR(20) NOT NULL DEFAULT 'm_pesa',
+        merchant_request_id VARCHAR(255),
+        checkout_request_id VARCHAR(255) UNIQUE,
+        mpesa_receipt_number VARCHAR(255),
+        access_token_hash VARCHAR(64) UNIQUE,
+        failure_reason TEXT,
+        paid_at TIMESTAMP,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_material_purchases_resource_id ON material_purchases(resource_id);
+      CREATE INDEX IF NOT EXISTS idx_material_purchases_msisdn ON material_purchases(buyer_msisdn);
+      CREATE INDEX IF NOT EXISTS idx_material_purchases_status ON material_purchases(status);
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_completed_material_purchase
+        ON material_purchases(resource_id, buyer_msisdn)
+        WHERE status = 'completed';
+    `);
+    console.log('[Migrations] Migration 9 completed');
+
     console.log('[Migrations] All migrations completed successfully');
   } catch (error) {
     console.error('[Migrations] Migration failed:', error);

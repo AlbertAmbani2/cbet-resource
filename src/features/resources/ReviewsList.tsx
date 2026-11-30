@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { Review } from '@shared/types'
-import { API_ENDPOINTS, HTTP_HEADERS } from '@shared/constants'
+import { API_ENDPOINTS } from '@shared/constants'
 import StarRating from '../../components/ui/StarRating'
+import { api } from '../../lib/api'
+import { hasAuthToken } from '../../lib/authToken'
 import { ReviewForm } from './ReviewForm'
-
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
 interface ReviewsListProps {
   resourceId: string
@@ -25,13 +25,10 @@ export function ReviewsList({ resourceId, trainerId, onReviewChanged }: ReviewsL
     setError(null)
 
     try {
-      const response = await fetch(
-        `${apiUrl}${API_ENDPOINTS.RESOURCE_REVIEWS(resourceId)}?page=${page}&limit=10`
+      const data = await api.get<{ data: Review[]; pagination: { pages: number } }>(
+        API_ENDPOINTS.RESOURCE_REVIEWS(resourceId),
+        { page: page.toString(), limit: '10' }
       )
-
-      if (!response.ok) throw new Error('Failed to load reviews')
-
-      const data = await response.json()
       setReviews(data.data)
       setTotalPages(data.pagination.pages)
     } catch (err) {
@@ -46,21 +43,10 @@ export function ReviewsList({ resourceId, trainerId, onReviewChanged }: ReviewsL
   }, [fetchReviews])
 
   const handleDelete = async (reviewId: string) => {
-    if (!trainerId) return
+    if (!trainerId || !hasAuthToken()) return
 
     try {
-      const response = await fetch(
-        `${apiUrl}${API_ENDPOINTS.RESOURCE_REVIEW(resourceId, reviewId)}`,
-        {
-          method: 'DELETE',
-          headers: {
-            [HTTP_HEADERS.CONTENT_TYPE_JSON]: 'application/json',
-            [HTTP_HEADERS.TRAINER_ID_HEADER]: trainerId
-          }
-        }
-      )
-
-      if (!response.ok) throw new Error('Failed to delete review')
+      await api.delete(API_ENDPOINTS.RESOURCE_REVIEW(resourceId, reviewId))
 
       onReviewChanged()
       void fetchReviews()

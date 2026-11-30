@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Download, BookOpen, Trophy, Medal, BadgeCheck, GraduationCap, Building2 } from 'lucide-react'
 import { API_ENDPOINTS } from '@shared/constants'
-
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+import { api } from '../../lib/api'
 
 interface LeaderboardEntry {
   id: string
@@ -31,9 +30,10 @@ export default function LeaderboardPage() {
   useEffect(() => {
     const fetchLeaderboard = async () => {
       try {
-        const res = await fetch(`${apiUrl}${API_ENDPOINTS.TRAINER_LEADERBOARD}?limit=20`)
-        if (!res.ok) throw new Error('Failed to load leaderboard')
-        const data = await res.json()
+        const data = await api.get<{ data: LeaderboardEntry[] }>(
+          API_ENDPOINTS.TRAINER_LEADERBOARD,
+          { limit: '20' }
+        )
         setTrainers(data.data || [])
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unable to load leaderboard')

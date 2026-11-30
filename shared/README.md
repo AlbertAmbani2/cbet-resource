@@ -43,9 +43,9 @@ export async function signup(req: Request, res: Response): Promise<void> {
 ### Types
 - `TrainerResponse` — Trainer profile data
 - `TrainerSignupRequest` — Signup form data
-- `Resource` — Resource metadata
-- `Subscription` — Subscription details
-- `PaymentHistoryRecord` — Payment records
+- `Resource` — Resource metadata including `priceKes`
+- `MpesaStkResponse` — STK Push initiation response
+- `MaterialAccessResponse` — One-time material entitlement lookup
 - `ApiError` — Error response format
 
 ### Constants

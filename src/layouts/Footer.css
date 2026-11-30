@@ -13,7 +13,7 @@
 }
 
 .footer-section h4 {
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   color: var(--text-light);
   margin-bottom: 20px;
   font-weight: 600;
@@ -21,7 +21,7 @@
 }
 
 .footer-logo {
-  font-size: 1.5rem;
+  font-size: var(--fs-2xl);
   color: var(--text-light);
   margin-bottom: 16px;
   font-weight: 700;
@@ -29,8 +29,8 @@
 
 .footer-description {
   color: var(--text-secondary);
-  line-height: 1.6;
-  font-size: 0.9rem;
+  line-height: var(--lh-body);
+  font-size: var(--fs-sm);
   margin-bottom: 20px;
 }
 
@@ -78,14 +78,14 @@
 .footer-section a,
 .footer-link-button {
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   transition: color 0.3s ease;
   text-decoration: none;
   background: transparent;
   border: none;
   padding: 0;
   margin: 0;
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
 }
 
@@ -111,7 +111,7 @@
   border: 1px solid var(--border-color);
   border-radius: 6px;
   color: var(--text-light);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   transition: all 0.3s ease;
 }
 
@@ -151,7 +151,7 @@
 .footer-bottom {
   text-align: center;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-xs);
 }
 
 @media (max-width: 1024px) {

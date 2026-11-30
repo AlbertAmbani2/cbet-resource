@@ -4,6 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import AppRoutes from '../routes'
 import { AuthProvider } from '../features/auth'
+import {
+  AUTH_TOKEN_STORAGE_KEY,
+  HTTP_HEADERS,
+  TRAINER_DATA_STORAGE_KEY,
+} from '@shared/constants'
 
 vi.mock('../components/ui/sparkles', () => ({
   SparklesCore: () => <div data-testid="sparkles" />,
@@ -20,6 +25,7 @@ function renderAt(path: string) {
 }
 
 describe('Auth Flow E2E Tests', () => {
+  const mockAuthToken = 'test-auth-token'
   const mockTrainerData = {
     id: 'trainer-123',
     email: 'trainer@example.com',
@@ -30,6 +36,7 @@ describe('Auth Flow E2E Tests', () => {
     contactEmail: 'jane@example.com',
     createdAt: '2026-05-01T00:00:00.000Z',
   }
+  const mockAuthResponse = { ...mockTrainerData, token: mockAuthToken }
 
   beforeEach(() => {
     localStorage.clear()
@@ -50,12 +57,12 @@ describe('Auth Flow E2E Tests', () => {
   })
 
   describe('Signup Flow → localStorage persistence → page refresh', () => {
-    it('saves trainerId and trainerData to localStorage after successful signup', async () => {
+    it('saves the bearer token and trainerData to localStorage after successful signup', async () => {
       const user = userEvent.setup()
       // One more mock for signup API call
       vi.mocked(fetch).mockResolvedValueOnce({
         ok: true,
-        json: async () => mockTrainerData,
+        json: async () => mockAuthResponse,
       } as Response)
 
       renderAt('/')
@@ -100,15 +107,15 @@ describe('Auth Flow E2E Tests', () => {
 
       // Wait for localStorage to be populated
       await waitFor(() => {
-        expect(localStorage.getItem('trainerId')).toBe('trainer-123')
-        expect(localStorage.getItem('trainerData')).toBeTruthy()
+        expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(mockAuthToken)
+        expect(localStorage.getItem(TRAINER_DATA_STORAGE_KEY)).toBeTruthy()
       })
 
       // Verify localStorage contents
-      const storedTrainerId = localStorage.getItem('trainerId')
-      const storedTrainerData = localStorage.getItem('trainerData')
+      const storedAuthToken = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
+      const storedTrainerData = localStorage.getItem(TRAINER_DATA_STORAGE_KEY)
 
-      expect(storedTrainerId).toBe('trainer-123')
+      expect(storedAuthToken).toBe(mockAuthToken)
       expect(storedTrainerData).toBeTruthy()
 
       const parsedData = JSON.parse(storedTrainerData!)
@@ -118,8 +125,8 @@ describe('Auth Flow E2E Tests', () => {
     })
 
     it('preserves auth state after page refresh', async () => {
-      localStorage.setItem('trainerId', 'trainer-123')
-      localStorage.setItem('trainerData', JSON.stringify(mockTrainerData))
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+      localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(mockTrainerData))
 
       const { rerender } = renderAt('/')
 
@@ -143,29 +150,25 @@ describe('Auth Flow E2E Tests', () => {
       // Verify auth state is preserved
       await waitFor(() => {
         const dashboardLink = screen.queryByText(/Dashboard/i)
-        expect(dashboardLink || localStorage.getItem('trainerId')).toBeTruthy()
+        expect(dashboardLink || localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeTruthy()
       })
 
-      expect(localStorage.getItem('trainerId')).toBe('trainer-123')
+      expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(mockAuthToken)
     })
 
     it('clears localStorage on logout', async () => {
-      localStorage.setItem('trainerId', 'trainer-123')
-      localStorage.setItem('trainerData', JSON.stringify(mockTrainerData))
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+      localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(mockTrainerData))
 
-      renderAt('/')
+      renderAt('/dashboard')
 
-      // Find logout button
+      const logoutButton = await screen.findByLabelText(/log out/i)
+      fireEvent.click(logoutButton)
+
       await waitFor(() => {
-        const logoutButton = screen.queryByText(/Logout/i)
-        if (logoutButton) {
-          fireEvent.click(logoutButton)
-        }
+        expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull()
+        expect(localStorage.getItem(TRAINER_DATA_STORAGE_KEY)).toBeNull()
       })
-
-      // Verify localStorage is cleared
-      expect(localStorage.getItem('trainerId')).toBeNull()
-      expect(localStorage.getItem('trainerData')).toBeNull()
     })
   })
 
@@ -175,7 +178,7 @@ describe('Auth Flow E2E Tests', () => {
       // Mock for TrainerProfilePage fetch (trainer profile on dashboard)
       vi.mocked(fetch).mockResolvedValue({
         ok: true,
-        json: async () => mockTrainerData,
+        json: async () => mockAuthResponse,
       } as Response)
 
       renderAt('/signin')
@@ -199,7 +202,7 @@ describe('Auth Flow E2E Tests', () => {
 
       // Verify localStorage is populated
       await waitFor(() => {
-        expect(localStorage.getItem('trainerId')).toBe('trainer-123')
+        expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(mockAuthToken)
       })
     })
 
@@ -216,9 +219,9 @@ describe('Auth Flow E2E Tests', () => {
   })
 
   describe('Profile Update with Auth Headers', () => {
-    it('includes x-trainer-id header in profile update request', async () => {
-      localStorage.setItem('trainerId', 'trainer-123')
-      localStorage.setItem('trainerData', JSON.stringify(mockTrainerData))
+    it('includes a bearer token in profile update requests', async () => {
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+      localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(mockTrainerData))
 
       const updateResponse = {
         ...mockTrainerData,
@@ -228,8 +231,8 @@ describe('Auth Flow E2E Tests', () => {
       vi.mocked(fetch).mockImplementation(async (url, options) => {
         if (url?.toString().includes('/api/trainers/') && options?.method === 'PUT') {
           const headers = options.headers as Record<string, string>
-          expect(headers['x-trainer-id']).toBe('trainer-123')
-          expect(headers['content-type']).toBe('application/json')
+          expect(headers[HTTP_HEADERS.AUTHORIZATION_HEADER]).toBe(`Bearer ${mockAuthToken}`)
+          expect(headers[HTTP_HEADERS.CONTENT_TYPE]).toBe(HTTP_HEADERS.CONTENT_TYPE_JSON)
 
           return {
             ok: true,
@@ -239,11 +242,11 @@ describe('Auth Flow E2E Tests', () => {
 
         return {
           ok: true,
-          json: async () => mockTrainerData,
+          json: async () => mockAuthResponse,
         } as Response
       })
 
-      renderAt('/dashboard')
+      renderAt('/dashboard/profile')
 
       // Wait for profile form to load
       await waitFor(async () => {
@@ -257,7 +260,7 @@ describe('Auth Flow E2E Tests', () => {
             await userSetup.clear(bioInput as HTMLTextAreaElement)
             await userSetup.type(bioInput as HTMLTextAreaElement, 'Updated bio')
           }
-        } catch (e) {
+        } catch {
           // Form not loaded yet
         }
       })
@@ -274,7 +277,7 @@ describe('Auth Flow E2E Tests', () => {
           const putCalls = vi.mocked(fetch).mock.calls.filter(
             call =>
               call[0]?.toString().includes('/api/trainers/') &&
-              (call[1] as any)?.method === 'PUT',
+              (call[1] as RequestInit | undefined)?.method === 'PUT',
           )
           expect(putCalls.length).toBeGreaterThan(0)
         })
@@ -282,8 +285,8 @@ describe('Auth Flow E2E Tests', () => {
     })
 
     it('updates header display after successful profile update', async () => {
-      localStorage.setItem('trainerId', 'trainer-123')
-      localStorage.setItem('trainerData', JSON.stringify(mockTrainerData))
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+      localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(mockTrainerData))
 
       const updatedData = {
         ...mockTrainerData,
@@ -301,7 +304,7 @@ describe('Auth Flow E2E Tests', () => {
         () => {
           expect(
             screen.queryByText('Updated Name') || 
-            localStorage.getItem('trainerId')
+            localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)
           ).toBeTruthy()
         },
         { timeout: 3000 },
@@ -311,8 +314,8 @@ describe('Auth Flow E2E Tests', () => {
 
   describe('Auth Context and State Management', () => {
     it('initializes auth from localStorage on app mount', async () => {
-      localStorage.setItem('trainerId', 'trainer-123')
-      localStorage.setItem('trainerData', JSON.stringify(mockTrainerData))
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+      localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(mockTrainerData))
 
       renderAt('/')
 

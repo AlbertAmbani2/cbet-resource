@@ -4,62 +4,12 @@
  * Provides global state for authentication modals
  */
 
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
-
-type AuthMode = 'signup' | 'signin'
-
-interface FormData {
-  email: string
-  password: string
-  fullName: string
-  department: string
-}
-
-interface TrainerData {
-  id: string
-  email: string
-  fullName: string
-  department: string
-  createdAt: string
-  isVerified: boolean
-  isAdmin?: boolean
-}
-
-interface AuthContextType {
-  // Initialization State
-  isInitialized: boolean
-
-  // Modal State
-  isOpen: boolean
-  mode: AuthMode // 'signup' or 'signin'
-  currentStep: number
-
-  // Form Data
-  formData: FormData
-  isLoading: boolean
-  error: string | null
-  success: boolean
-  isExistingUser: boolean
-
-  // User Data (after signin)
-  trainerData: TrainerData | null
-
-  // Actions
-  openSignup: (source?: string) => void
-  openSignin: () => void
-  closeAuth: () => void
-  switchMode: (newMode: AuthMode) => void
-  nextStep: () => void
-  prevStep: () => void
-  updateFormData: (field: keyof FormData, value: string) => void
-  submitForm: () => Promise<void>
-  clearError: () => void
-  setSignupError: (message: string) => void
-  logout: () => void
-  updateTrainerData: (updatedTrainer: TrainerData) => void
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { API_ENDPOINTS, TRAINER_DATA_STORAGE_KEY } from '@shared/constants'
+import type { AuthResponse } from '@shared/types'
+import { api } from '../../lib/api'
+import { clearAuthToken, getAuthToken, setAuthToken } from '../../lib/authToken'
+import { AuthContext, type AuthMode, type FormData, type TrainerData } from './authContextDefinition'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -73,15 +23,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isExistingUser, setIsExistingUser] = useState(false)
 
   useEffect(() => {
-    const stored = localStorage.getItem('trainerData')
-    if (stored) {
+    const stored = localStorage.getItem(TRAINER_DATA_STORAGE_KEY)
+    const token = getAuthToken()
+
+    if (stored && token) {
       try {
         setTrainerData(JSON.parse(stored))
       } catch {
-        localStorage.removeItem('trainerData')
-        localStorage.removeItem('trainerId')
+        localStorage.removeItem(TRAINER_DATA_STORAGE_KEY)
+        clearAuthToken()
       }
+    } else {
+      localStorage.removeItem(TRAINER_DATA_STORAGE_KEY)
+      clearAuthToken()
     }
+
     setIsInitialized(true)
   }, [])
 
@@ -134,13 +90,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCurrentStep(0)
     setError(null)
     setSuccess(false)
-    setFormData({
-      email: formData.email, // Keep email when switching
+    setFormData(prev => ({
+      ...prev,
       password: '',
       fullName: '',
       department: ''
-    })
-  }, [formData.email])
+    }))
+  }, [])
 
   const nextStep = useCallback(() => {
     const maxSteps = mode === 'signup' ? 3 : 1 // Signin only has 1 step
@@ -169,8 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(() => {
-    localStorage.removeItem('trainerData')
-    localStorage.removeItem('trainerId')
+    localStorage.removeItem(TRAINER_DATA_STORAGE_KEY)
+    clearAuthToken()
     setTrainerData(null)
     setMode('signin')
     setCurrentStep(0)
@@ -180,7 +136,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateTrainerData = useCallback((updatedTrainer: TrainerData) => {
     setTrainerData(updatedTrainer)
-    localStorage.setItem('trainerData', JSON.stringify(updatedTrainer))
+    localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(updatedTrainer))
+  }, [])
+
+  const persistAuth = useCallback((data: AuthResponse) => {
+    const { token, ...trainer } = data
+    setAuthToken(token)
+    setTrainerData(trainer)
+    localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(trainer))
+    setSuccess(true)
   }, [])
 
   const submitForm = useCallback(async () => {
@@ -189,76 +153,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsExistingUser(false)
       setIsLoading(true)
 
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
-
-      if (mode === 'signup') {
-        // SIGNUP FLOW
-        const response = await fetch(`${apiUrl}/api/trainers/signup`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
+      const data = mode === 'signup'
+        ? await api.post<AuthResponse>(API_ENDPOINTS.SIGNUP, {
             email: formData.email,
             password: formData.password,
             fullName: formData.fullName,
-            department: formData.department
+            department: formData.department,
           })
-        })
-
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || 'Signup failed')
-        }
-
-        const data = await response.json()
-        console.log('[Trainer Signup] Success:', data)
-
-        // Persist trainer data immediately so user is signed in
-        setTrainerData(data)
-        setSuccess(true)
-        localStorage.setItem('trainerData', JSON.stringify(data))
-        localStorage.setItem('trainerId', data.id)
-
-        // Auto-close after 2 seconds
-        setTimeout(() => {
-          closeAuth()
-          setSuccess(false)
-        }, 2000)
-      } else {
-        // SIGNIN FLOW
-        const response = await fetch(`${apiUrl}/api/trainers/signin`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
+        : await api.post<AuthResponse>(API_ENDPOINTS.SIGNIN, {
             email: formData.email,
-            password: formData.password
+            password: formData.password,
           })
-        })
 
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || 'Signin failed')
-        }
+      console.log(`[Trainer ${mode}] Success:`, { id: data.id, email: data.email })
+      persistAuth(data)
 
-        const data = await response.json()
-        console.log('[Trainer Signin] Success:', data)
-
-        // Store trainer data
-        setTrainerData(data)
-        setSuccess(true)
-
-        // Store in localStorage for persistence
-        localStorage.setItem('trainerData', JSON.stringify(data))
-        localStorage.setItem('trainerId', data.id)
-
-        // Auto-close after 2 seconds
-        setTimeout(() => {
-          closeAuth()
-        }, 2000)
-      }
+      setTimeout(() => {
+        closeAuth()
+        setSuccess(false)
+      }, 2000)
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'An error occurred'
       console.error(`[Trainer ${mode}] Error:`, errorMessage)
@@ -267,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false)
     }
-  }, [formData, mode, closeAuth, switchMode])
+  }, [formData, mode, closeAuth, persistAuth])
 
   return (
     <AuthContext.Provider
@@ -299,12 +212,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
-  }
-  return context
 }

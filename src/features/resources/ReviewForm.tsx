@@ -1,9 +1,9 @@
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import StarRating from '../../components/ui/StarRating'
-import { API_ENDPOINTS, HTTP_HEADERS } from '@shared/constants'
-
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+import { API_ENDPOINTS } from '@shared/constants'
+import { api } from '../../lib/api'
+import { hasAuthToken } from '../../lib/authToken'
 
 interface ReviewFormProps {
   resourceId: string
@@ -18,25 +18,13 @@ export function ReviewForm({ resourceId, existingReview, onSuccess, onCancel }: 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const trainerId = localStorage.getItem('trainerId')
-
-  const buildHeaders = () => {
-    const headers: Record<string, string> = {
-      [HTTP_HEADERS.CONTENT_TYPE_JSON]: 'application/json'
-    }
-    if (trainerId) {
-      headers[HTTP_HEADERS.TRAINER_ID_HEADER] = trainerId
-    }
-    return headers
-  }
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (rating === 0) {
       setError('Please select a rating')
       return
     }
-    if (!trainerId) {
+    if (!hasAuthToken()) {
       setError('You must be signed in to leave a review')
       return
     }
@@ -45,22 +33,15 @@ export function ReviewForm({ resourceId, existingReview, onSuccess, onCancel }: 
     setIsSubmitting(true)
 
     try {
-      const url = existingReview
-        ? `${apiUrl}${API_ENDPOINTS.RESOURCE_REVIEW(resourceId, existingReview.id)}`
-        : `${apiUrl}${API_ENDPOINTS.RESOURCE_REVIEWS(resourceId)}`
+      const payload = {
+        rating,
+        comment: comment.trim() || undefined
+      }
 
-      const response = await fetch(url, {
-        method: existingReview ? 'PUT' : 'POST',
-        headers: buildHeaders(),
-        body: JSON.stringify({
-          rating,
-          comment: comment.trim() || undefined
-        })
-      })
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => null)
-        throw new Error(body?.error || 'Failed to submit review')
+      if (existingReview) {
+        await api.put(API_ENDPOINTS.RESOURCE_REVIEW(resourceId, existingReview.id), payload)
+      } else {
+        await api.post(API_ENDPOINTS.RESOURCE_REVIEWS(resourceId), payload)
       }
 
       onSuccess()

@@ -30,7 +30,12 @@ PORT=3000
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/cbet_resource
 NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
+JWT_SECRET=replace-with-a-long-random-secret
+JWT_EXPIRES_IN=7d
 ```
+
+> **Note:** `JWT_SECRET` must be set to a long random value in production. The server throws on
+> startup if it is missing when `NODE_ENV=production`.
 
 > **Note:** The default `DATABASE_URL` connects to a local PostgreSQL instance.  
 > To switch back to a remote provider (e.g. Neon), set `PGSSLMODE=require` in the environment — this enables SSL and sets `rejectUnauthorized: false`.

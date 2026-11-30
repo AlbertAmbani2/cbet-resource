@@ -1,10 +1,14 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import multer from 'multer';
 import trainerRoutes from './routes/trainerRoutes.js';
 import resourceRoutes from './routes/resourceRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
+import materialRoutes from './routes/materialRoutes.js';
 import { query, runMigrations } from './db.js';
 
 dotenv.config();
@@ -81,6 +85,45 @@ app.use('/api/analytics', (req, res, next) => {
   next();
 }, analyticsRoutes);
 
+app.use('/api/payments', (req, res, next) => {
+  if (databaseStatus !== 'ready') {
+    res.status(503).json({
+      error: databaseStatus === 'initializing'
+        ? 'Database is still initializing. Please try again shortly.'
+        : 'Database is unavailable. Check the backend database connection and try again.'
+    });
+    return;
+  }
+
+  next();
+}, paymentRoutes);
+
+app.use('/api/materials', (req, res, next) => {
+  if (databaseStatus !== 'ready') {
+    res.status(503).json({
+      error: databaseStatus === 'initializing'
+        ? 'Database is still initializing. Please try again shortly.'
+        : 'Database is unavailable. Check the backend database connection and try again.'
+    });
+    return;
+  }
+
+  next();
+}, materialRoutes);
+
+app.use('/api/admin', (req, res, next) => {
+  if (databaseStatus !== 'ready') {
+    res.status(503).json({
+      error: databaseStatus === 'initializing'
+        ? 'Database is still initializing. Please try again shortly.'
+        : 'Database is unavailable. Check the backend database connection and try again.'
+    });
+    return;
+  }
+
+  next();
+}, adminRoutes);
+
 /**
  * 404 handler
  */
@@ -91,7 +134,22 @@ app.use((req, res) => {
 /**
  * Error handler
  */
-app.use((err: Error, req: express.Request, res: express.Response) => {
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  void _next;
+
+  if (err instanceof multer.MulterError) {
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'File is too large (max 10 MB)'
+      : err.message;
+    res.status(400).json({ error: message });
+    return;
+  }
+
+  if (err.message === 'Unsupported file type') {
+    res.status(400).json({ error: 'Unsupported file type' });
+    return;
+  }
+
   console.error('[Server] Error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });

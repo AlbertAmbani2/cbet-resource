@@ -3,7 +3,7 @@
   min-height: 100vh;
   background-color: var(--dark-bg);
   color: var(--text-light);
-  overflow: hidden;
+  overflow-x: clip;
   position: relative;
 }
 
@@ -15,11 +15,11 @@
 }
 
 .section-title {
-  font-size: 2.5rem;
+  font-size: var(--fs-4xl);
   font-weight: 700;
   text-align: center;
   margin-bottom: 60px;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .section-head {
@@ -33,8 +33,9 @@
 
 .section-kicker {
   display: inline-block;
-  font-size: 0.8rem;
-  letter-spacing: 0.2em;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--accent-blue);
   margin-bottom: 12px;
@@ -44,12 +45,13 @@
   color: var(--text-secondary);
   max-width: 720px;
   margin: 0 auto;
-  line-height: 1.7;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-body);
 }
 
 @media (max-width: 768px) {
   .section-title {
-    font-size: 1.8rem;
+    font-size: var(--fs-3xl);
     margin-bottom: 40px;
   }
 }

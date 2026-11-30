@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { X, AlertTriangle, CircleCheckBig, Eye, EyeOff, Laptop, Briefcase, Car, Hotel, HardHat, Plane, Palmtree, Stethoscope, Users } from 'lucide-react'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { TRAINER_SIGNUP_FLOW, TRAINER_ONBOARDING } from '../../config/trainerOnboarding'
+import { VALIDATION } from '@shared/constants'
 import './TrainerOnboarding.css'
 
 const DEPARTMENT_ICONS: Record<string, React.ReactNode> = {
@@ -23,7 +24,6 @@ function getPasswordStrength(password: string): { score: number; label: string; 
   if (/[a-z]/.test(password)) score++
   if (/[A-Z]/.test(password)) score++
   if (/[0-9]/.test(password)) score++
-  if (/[^a-zA-Z0-9]/.test(password)) score++
 
   if (score <= 1) return { score, label: 'Weak', color: '#ef4444' }
   if (score <= 3) return { score, label: 'Medium', color: '#f59e0b' }
@@ -45,6 +45,15 @@ export function TrainerSignupModal() {
   const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [errors, setErrors] = useState<FieldErrors>({})
 
+  useEffect(() => {
+    if (!isOpen || !success) return
+    const timer = window.setTimeout(() => {
+      closeAuth()
+      navigate('/dashboard', { replace: true })
+    }, 1800)
+    return () => window.clearTimeout(timer)
+  }, [isOpen, success, closeAuth, navigate])
+
   if (!isOpen) return null
 
   const strength = getPasswordStrength(formData.password)
@@ -55,7 +64,12 @@ export function TrainerSignupModal() {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) errs.email = 'Invalid email format'
 
     if (!formData.password) errs.password = 'Password is required'
-    else if (formData.password.length < 8) errs.password = 'At least 8 characters'
+    else if (
+      formData.password.length < VALIDATION.PASSWORD.MIN_LENGTH
+      || !/[A-Z]/.test(formData.password)
+      || !/[a-z]/.test(formData.password)
+      || !/[0-9]/.test(formData.password)
+    ) errs.password = VALIDATION.PASSWORD.ERROR_MESSAGE
 
     if (!formData.fullName) errs.fullName = 'Full name is required'
 
@@ -128,9 +142,15 @@ export function TrainerSignupModal() {
               <div className="success-content">
                 <CircleCheckBig size={20} />
                 <span>Account created successfully!</span>
-                <p className="success-subtext">Your account is ready. Sign in to continue.</p>
-                <button className="btn-primary" onClick={handleGoToSignIn}>
-                  Go to Sign In
+                <p className="success-subtext">Your account is ready. Taking you to your dashboard…</p>
+                <button
+                  className="btn-primary"
+                  onClick={() => {
+                    closeAuth()
+                    navigate('/dashboard', { replace: true })
+                  }}
+                >
+                  Go to dashboard
                 </button>
               </div>
             </div>
@@ -186,7 +206,7 @@ export function TrainerSignupModal() {
                   <div className="strength-meter">
                     <div
                       className="strength-bar"
-                      style={{ width: `${(strength.score / 5) * 100}%`, background: strength.color }}
+                      style={{ width: `${(strength.score / 4) * 100}%`, background: strength.color }}
                     />
                     <span className="strength-label" style={{ color: strength.color }}>{strength.label}</span>
                   </div>

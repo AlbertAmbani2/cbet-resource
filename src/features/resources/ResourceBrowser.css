@@ -24,7 +24,7 @@
 }
 
 .section-subtitle {
-  font-size: 16px;
+  font-size: var(--fs-base);
   color: #475569;
   max-width: 600px;
   margin: 0 auto;
@@ -43,7 +43,7 @@
   background: white;
   border: 2px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: #0f172a;
   cursor: pointer;
@@ -64,7 +64,7 @@
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: #475569;
   cursor: pointer;
@@ -115,7 +115,7 @@
   background: transparent;
   border: none;
   outline: none;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: #0f172a;
   font-family: inherit;
 }
@@ -138,7 +138,7 @@
 }
 
 .filter-group label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -150,7 +150,7 @@
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: #0f172a;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -180,7 +180,7 @@
   color: #991b1b;
   border: 1px solid #fecaca;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -201,7 +201,7 @@
 }
 
 .results-summary p {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: #64748b;
   font-weight: 500;
 }
@@ -229,14 +229,14 @@
 }
 
 .empty-state h3 {
-  font-size: 20px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   color: #0f172a;
   margin-bottom: 8px;
 }
 
 .empty-state p {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: #64748b;
   margin-bottom: 24px;
 }
@@ -247,7 +247,7 @@
   color: white;
   border: none;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -280,7 +280,7 @@
 }
 
 .loading-state p {
-  font-size: 16px;
+  font-size: var(--fs-base);
   color: #475569;
 }
 
@@ -299,7 +299,7 @@
 }
 
 .error-state p {
-  font-size: 16px;
+  font-size: var(--fs-base);
   color: #991b1b;
   margin: 0;
 }
@@ -310,7 +310,7 @@
   color: white;
   border: none;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -337,7 +337,7 @@
   color: white;
   border: none;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -355,7 +355,7 @@
 }
 
 .pagination span {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: #475569;
 }
@@ -367,7 +367,7 @@
   }
 
   .section-title {
-    font-size: 24px;
+    font-size: var(--fs-2xl);
   }
 
   .browser-controls {

@@ -49,15 +49,16 @@
   border: 1px solid var(--border-color);
   color: var(--text-light);
   border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: var(--fs-sm);
+  font-weight: 600;
   margin-bottom: 24px;
 }
 
 .hero-title {
-  font-size: 3.5rem;
+  font-size: var(--fs-hero);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: var(--lh-display);
+  letter-spacing: var(--tracking-display);
   margin-bottom: 24px;
   background: linear-gradient(135deg, var(--text-light) 0%, var(--accent-blue) 100%);
   -webkit-background-clip: text;
@@ -66,10 +67,10 @@
 }
 
 .hero-description {
-  font-size: 1.1rem;
+  font-size: var(--fs-lg);
   color: var(--text-secondary);
   margin-bottom: 40px;
-  line-height: 1.8;
+  line-height: var(--lh-body);
   max-width: 500px;
 }
 
@@ -168,7 +169,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--text-secondary);
   padding: 6px 14px;
   background: var(--dark-secondary);
@@ -192,14 +193,14 @@
 }
 
 .stat-value {
-  font-size: 1.8rem;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   color: var(--text-light);
   margin-bottom: 8px;
 }
 
 .stat-label {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
 }
 
@@ -210,7 +211,7 @@
   }
 
   .hero-title {
-    font-size: 2.5rem;
+    font-size: var(--fs-4xl);
   }
 
   .hero-visual {
@@ -233,11 +234,11 @@
   }
 
   .hero-title {
-    font-size: 2rem;
+    font-size: var(--fs-3xl);
   }
 
   .hero-description {
-    font-size: 1rem;
+    font-size: var(--fs-base);
     max-width: 100%;
   }
 
@@ -277,7 +278,7 @@
   }
 
   .stat-value {
-    font-size: 1.5rem;
+    font-size: var(--fs-2xl);
   }
 }
 
@@ -287,11 +288,11 @@
   }
 
   .hero-title {
-    font-size: 1.65rem;
+    font-size: var(--fs-2xl);
   }
 
   .badge {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     padding: 6px 12px;
   }
 }

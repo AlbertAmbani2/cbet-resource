@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, Loader, AlertTriangle, CheckCircle, XCircle, Clock, FileText, User, Calendar } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Loader, AlertTriangle, CheckCircle, XCircle, Clock, FileText, User, Calendar, CreditCard } from 'lucide-react'
 import { useAuth } from '../auth'
 import { api } from '../../lib/api'
 import { API_ENDPOINTS } from '@shared/constants'
-import type { Resource } from '@shared/types'
+import { PageHeader, StatCard } from '../../components/ui'
+import type { Resource, ResourceStatus } from '@shared/types'
 
-interface PendingResource extends Resource {
+interface AdminResource extends Resource {
   trainerName?: string
   trainerDepartment?: string
 }
@@ -15,49 +16,61 @@ interface AdminStats {
   pending: number
   approved: number
   rejected: number
+  paid: number
+}
+
+const statusStyles: Record<ResourceStatus, string> = {
+  draft: 'bg-slate-100 text-slate-600',
+  pending_review: 'bg-amber-50 text-amber-700',
+  approved: 'bg-emerald-50 text-emerald-700',
+  rejected: 'bg-red-50 text-red-700',
 }
 
 export default function AdminPage() {
-  const { trainerData, isInitialized } = useAuth()
-  const navigate = useNavigate()
+  const { trainerData } = useAuth()
 
-  const [resources, setResources] = useState<PendingResource[]>([])
-  const [stats, setStats] = useState<AdminStats>({ pending: 0, approved: 0, rejected: 0 })
+  const [resources, setResources] = useState<AdminResource[]>([])
+  const [stats, setStats] = useState<AdminStats>({ pending: 0, approved: 0, rejected: 0, paid: 0 })
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [rejectModal, setRejectModal] = useState<{ resourceId: string; title: string } | null>(null)
   const [rejectReason, setRejectReason] = useState('')
 
   const isAdmin = trainerData?.isAdmin
 
-  const fetchPending = useCallback(async () => {
+  const fetchResources = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get<{ data: PendingResource[]; stats: AdminStats }>(API_ENDPOINTS.ADMIN_PENDING_RESOURCES)
+      const data = await api.get<{ data: AdminResource[]; stats: AdminStats }>(
+        API_ENDPOINTS.ADMIN_RESOURCES,
+        { status: 'all' }
+      )
       setResources(data.data)
+      setPriceDrafts(Object.fromEntries(data.data.map(resource => [resource.id, String(resource.priceKes)])))
       if (data.stats) setStats(data.stats)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load pending resources')
+      setError(err instanceof Error ? err.message : 'Failed to load resources')
     } finally {
       setLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    if (!isInitialized) return
-    if (!trainerData) { navigate('/signin'); return }
-    if (!isAdmin) { navigate('/dashboard'); return }
-    void fetchPending()
-  }, [isInitialized, trainerData, isAdmin, navigate, fetchPending])
+    if (!isAdmin) return
+    void fetchResources()
+  }, [isAdmin, fetchResources])
 
   const handleApprove = async (resourceId: string) => {
-    setActionLoading(resourceId)
+    setActionLoading(`approve:${resourceId}`)
     try {
-      await api.put(API_ENDPOINTS.ADMIN_APPROVE_RESOURCE(resourceId))
-      setResources(prev => prev.filter(r => r.id !== resourceId))
+      const updated = await api.put<Resource>(API_ENDPOINTS.ADMIN_APPROVE_RESOURCE(resourceId))
+      setResources(prev => prev.map(resource => resource.id === resourceId ? { ...resource, ...updated } : resource))
       setStats(prev => ({ ...prev, pending: prev.pending - 1, approved: prev.approved + 1 }))
+      setNotice('Resource approved.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to approve resource')
     } finally {
@@ -67,13 +80,19 @@ export default function AdminPage() {
 
   const handleReject = async () => {
     if (!rejectModal) return
-    setActionLoading(rejectModal.resourceId)
+    setActionLoading(`reject:${rejectModal.resourceId}`)
     try {
-      await api.put(API_ENDPOINTS.ADMIN_REJECT_RESOURCE(rejectModal.resourceId), { reason: rejectReason || undefined })
-      setResources(prev => prev.filter(r => r.id !== rejectModal.resourceId))
+      const updated = await api.put<Resource>(
+        API_ENDPOINTS.ADMIN_REJECT_RESOURCE(rejectModal.resourceId),
+        { reason: rejectReason || undefined }
+      )
+      setResources(prev => prev.map(resource => (
+        resource.id === rejectModal.resourceId ? { ...resource, ...updated } : resource
+      )))
       setStats(prev => ({ ...prev, pending: prev.pending - 1, rejected: prev.rejected + 1 }))
       setRejectModal(null)
       setRejectReason('')
+      setNotice('Resource rejected.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to reject resource')
     } finally {
@@ -81,25 +100,45 @@ export default function AdminPage() {
     }
   }
 
-  if (!isInitialized || !trainerData) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="flex items-center gap-3 text-slate-500">
-          <Loader size={20} className="animate-spin" />
-          <span>Loading...</span>
-        </div>
-      </div>
-    )
+  const handleSavePrice = async (resourceId: string, priceKes: number) => {
+    if (!Number.isInteger(priceKes) || priceKes < 0 || priceKes > 1000000) {
+      setError('Price must be an integer between 0 and 1000000')
+      return
+    }
+
+    setActionLoading(`price:${resourceId}`)
+    setError(null)
+    setNotice(null)
+    try {
+      const updated = await api.put<Resource>(
+        API_ENDPOINTS.ADMIN_SET_RESOURCE_PRICING(resourceId),
+        { priceKes }
+      )
+      setResources(prev => prev.map(resource => resource.id === resourceId ? { ...resource, ...updated } : resource))
+      setPriceDrafts(prev => ({ ...prev, [resourceId]: String(updated.priceKes) }))
+      setNotice(priceKes === 0 ? 'Material is now free.' : `Price set to KES ${priceKes}.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update pricing')
+    } finally {
+      setActionLoading(null)
+    }
   }
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 px-4">
-        <AlertTriangle size={40} className="text-slate-300" />
-        <h1 className="text-2xl font-bold text-slate-900">Access Denied</h1>
-        <p className="text-slate-500">You do not have admin permissions.</p>
-        <Link to="/" className="text-sky-600 hover:text-sky-800 font-medium inline-flex items-center gap-1">
-          <ArrowLeft size={14} /> Back to homepage
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+          <AlertTriangle size={26} />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Access denied</h1>
+          <p className="mt-1 text-sm text-slate-500">You do not have permission to view the admin panel.</p>
+        </div>
+        <Link
+          to="/dashboard"
+          className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+        >
+          Back to overview
         </Link>
       </div>
     )
@@ -111,98 +150,82 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4">
-      <div className="mx-auto w-full max-w-5xl">
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-sky-600 mb-6 transition-colors"
-        >
-          <ArrowLeft size={14} /> Back to Dashboard
-        </Link>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Administration"
+        title="Admin panel"
+        description="Review submissions and set per-material prices. KES 0 means free access."
+      />
 
-        <div className="mb-8">
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900">Admin Panel</h1>
-          <p className="text-sm text-slate-500 mt-1">Review and manage pending resource submissions</p>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard icon={Clock} label="Pending review" value={stats.pending} tone="amber" />
+        <StatCard icon={CheckCircle} label="Approved" value={stats.approved} tone="brand" />
+        <StatCard icon={CreditCard} label="Paid materials" value={stats.paid} tone="sky" />
+        <StatCard icon={XCircle} label="Rejected" value={stats.rejected} tone="red" />
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-red-500" />
+          <p className="flex-1 text-sm text-red-700">{error}</p>
+          <button type="button" onClick={() => setError(null)} className="text-red-400 hover:text-red-600">
+            <XCircle size={16} />
+          </button>
         </div>
+      )}
 
-        <div className="grid grid-cols-3 gap-4 mb-8">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 md:p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
-                <Clock size={20} className="text-amber-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900">{stats.pending}</p>
-                <p className="text-xs text-slate-500">Pending Review</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 md:p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
-                <CheckCircle size={20} className="text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900">{stats.approved}</p>
-                <p className="text-xs text-slate-500">Approved</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 md:p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-                <XCircle size={20} className="text-red-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900">{stats.rejected}</p>
-                <p className="text-xs text-slate-500">Rejected</p>
-              </div>
-            </div>
+      {notice && (
+        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <CheckCircle size={18} className="mt-0.5 shrink-0 text-emerald-500" />
+          <p className="flex-1 text-sm text-emerald-700">{notice}</p>
+          <button type="button" onClick={() => setNotice(null)} className="text-emerald-400 hover:text-emerald-600">
+            <XCircle size={16} />
+          </button>
+        </div>
+      )}
+
+      {loading && (
+        <div className="flex items-center justify-center py-20">
+          <div className="flex items-center gap-3 text-slate-500">
+            <Loader size={20} className="animate-spin" />
+            <span>Loading resources...</span>
           </div>
         </div>
+      )}
 
-        {error && (
-          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 flex items-start gap-3">
-            <AlertTriangle size={18} className="text-red-500 shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-            <button type="button" onClick={() => setError(null)} className="text-red-400 hover:text-red-600">
-              <XCircle size={16} />
-            </button>
-          </div>
-        )}
+      {!loading && !error && resources.length === 0 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
+          <CheckCircle size={40} className="mx-auto mb-3 text-emerald-300" />
+          <p className="font-semibold text-slate-900">No resources yet</p>
+          <p className="mt-1 text-sm text-slate-500">Trainer submissions will appear here.</p>
+        </div>
+      )}
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <div className="flex items-center gap-3 text-slate-500">
-              <Loader size={20} className="animate-spin" />
-              <span>Loading pending resources...</span>
-            </div>
-          </div>
-        )}
+      {!loading && resources.length > 0 && (
+        <div className="space-y-4">
+          {resources.map(resource => {
+            const isPending = resource.status === 'pending_review'
+            const busy = actionLoading === `approve:${resource.id}`
+              || actionLoading === `reject:${resource.id}`
+              || actionLoading === `price:${resource.id}`
+            const draft = priceDrafts[resource.id] ?? String(resource.priceKes)
 
-        {!loading && !error && resources.length === 0 && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-            <CheckCircle size={40} className="mx-auto text-emerald-300 mb-3" />
-            <p className="text-slate-900 font-semibold">All caught up!</p>
-            <p className="text-sm text-slate-500 mt-1">No pending resources to review.</p>
-          </div>
-        )}
-
-        {!loading && resources.length > 0 && (
-          <div className="space-y-4">
-            {resources.map(resource => (
-              <div key={resource.id} className="bg-white rounded-2xl border border-slate-200 p-5 md:p-6">
-                <div className="flex flex-col md:flex-row md:items-start gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start gap-3 mb-2">
-                      <div className="w-9 h-9 rounded-full bg-sky-100 flex items-center justify-center shrink-0 mt-0.5">
-                        <FileText size={18} className="text-sky-600" />
+            return (
+              <div key={resource.id} className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-2 flex items-start gap-3">
+                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                        <FileText size={18} />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-semibold text-slate-900 truncate">{resource.title}</h3>
-                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="truncate font-semibold text-slate-900">{resource.title}</h3>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${statusStyles[resource.status]}`}>
+                            {resource.status.replace(/_/g, ' ')}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                           <span className="inline-flex items-center gap-1">
                             <User size={11} /> {resource.trainerName || 'Unknown Trainer'}
                           </span>
@@ -214,85 +237,114 @@ export default function AdminPage() {
                         </div>
                       </div>
                     </div>
-                    <p className="text-sm text-slate-600 line-clamp-2 mt-2 ml-12">
+                    <p className="ml-12 mt-2 line-clamp-2 text-sm text-slate-600">
                       {resource.description || 'No description'}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 md:flex-col md:items-stretch shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleApprove(resource.id)}
-                      disabled={actionLoading === resource.id}
-                      className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
-                    >
-                      {actionLoading === resource.id ? (
-                        <Loader size={14} className="animate-spin" />
-                      ) : (
-                        <CheckCircle size={14} />
-                      )}
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRejectModal({ resourceId: resource.id, title: resource.title })}
-                      disabled={actionLoading === resource.id}
-                      className="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 transition disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
-                    >
-                      <XCircle size={14} />
-                      Reject
-                    </button>
-                  </div>
+                  {isPending && (
+                    <div className="flex shrink-0 items-center gap-2 md:flex-col md:items-stretch">
+                      <button
+                        type="button"
+                        onClick={() => void handleApprove(resource.id)}
+                        disabled={busy}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        <CheckCircle size={14} /> Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRejectModal({ resourceId: resource.id, title: resource.title })}
+                        disabled={busy}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                      >
+                        <XCircle size={14} /> Reject
+                      </button>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
 
-        {rejectModal && (
-          <>
-            <div className="fixed inset-0 bg-black/40 z-40" onClick={() => { setRejectModal(null); setRejectReason('') }} />
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl shadow-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
-                <h3 className="text-lg font-semibold text-slate-900 mb-1">Reject Resource</h3>
-                <p className="text-sm text-slate-500 mb-4 truncate">"{rejectModal.title}"</p>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  Rejection Reason <span className="text-slate-400 font-normal">(optional)</span>
-                </label>
-                <textarea
-                  value={rejectReason}
-                  onChange={e => setRejectReason(e.target.value)}
-                  rows={3}
-                  placeholder="Explain why this resource was rejected..."
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
-                />
-                <div className="flex gap-3 mt-5">
+                <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-500" htmlFor={`price-${resource.id}`}>
+                      Price (KES)
+                    </label>
+                    <input
+                      id={`price-${resource.id}`}
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={draft}
+                      onChange={event => setPriceDrafts(prev => ({ ...prev, [resource.id]: event.target.value }))}
+                      className="w-32 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                    />
+                  </div>
                   <button
                     type="button"
-                    onClick={() => { setRejectModal(null); setRejectReason('') }}
-                    className="flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
+                    onClick={() => void handleSavePrice(resource.id, Number(draft))}
+                    disabled={busy}
+                    className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
                   >
-                    Cancel
+                    {actionLoading === `price:${resource.id}` ? 'Saving...' : 'Save price'}
                   </button>
                   <button
                     type="button"
-                    onClick={handleReject}
-                    disabled={actionLoading === rejectModal.resourceId}
-                    className="flex-1 rounded-2xl bg-red-600 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700 transition disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+                    onClick={() => void handleSavePrice(resource.id, 0)}
+                    disabled={busy}
+                    className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
                   >
-                    {actionLoading === rejectModal.resourceId ? (
-                      <Loader size={14} className="animate-spin" />
-                    ) : (
-                      <XCircle size={14} />
-                    )}
-                    Confirm Reject
+                    Mark free
                   </button>
+                  <p className="text-xs text-slate-400">
+                    {resource.priceKes > 0 ? `Learners pay KES ${resource.priceKes} once` : 'Free access'}
+                  </p>
                 </div>
               </div>
+            )
+          })}
+        </div>
+      )}
+
+      {rejectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => { setRejectModal(null); setRejectReason('') }}
+          />
+          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+            <h3 className="mb-1 text-lg font-semibold text-slate-900">Reject Resource</h3>
+            <p className="mb-4 truncate text-sm text-slate-500">"{rejectModal.title}"</p>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="reject-reason">
+              Rejection Reason <span className="font-normal text-slate-400">(optional)</span>
+            </label>
+            <textarea
+              id="reject-reason"
+              value={rejectReason}
+              onChange={event => setRejectReason(event.target.value)}
+              rows={3}
+              placeholder="Explain why this resource was rejected..."
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+            />
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => { setRejectModal(null); setRejectReason('') }}
+                className="flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleReject()}
+                disabled={actionLoading === `reject:${rejectModal.resourceId}`}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+              >
+                <XCircle size={14} /> Confirm Reject
+              </button>
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

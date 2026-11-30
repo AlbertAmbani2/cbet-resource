@@ -4,8 +4,9 @@ import { Search, Loader, ChevronDown, AlertTriangle, ChevronLeft, ChevronRight, 
 import './ResourceBrowser.css'
 import ResourceCard from './ResourceCard'
 import DepartmentGrid from '../landing/DepartmentGrid'
-import { RESOURCE_TYPES } from '@shared/constants'
+import { API_ENDPOINTS, RESOURCE_TYPES } from '@shared/constants'
 import type { Resource, TrainerDepartment, ResourceType } from '@shared/types'
+import { api } from '../../lib/api'
 
 interface ResourcesResponse {
   data: Resource[]
@@ -17,7 +18,6 @@ interface ResourcesResponse {
   }
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const DEPARTMENTS: TrainerDepartment[] = [
   'ICT',
   'Business',
@@ -69,17 +69,15 @@ export default function ResourceBrowser() {
     setError(null)
 
     try {
-      const url = new URL(`${API_URL}/api/resources`)
-      url.searchParams.set('page', page.toString())
-      url.searchParams.set('limit', '12')
-      if (department) url.searchParams.set('department', department)
-      if (resourceType) url.searchParams.set('resourceType', resourceType)
-      if (debouncedSearch) url.searchParams.set('search', debouncedSearch)
+      const params: Record<string, string> = {
+        page: page.toString(),
+        limit: '12',
+      }
+      if (department) params.department = department
+      if (resourceType) params.resourceType = resourceType
+      if (debouncedSearch) params.search = debouncedSearch
 
-      const response = await fetch(url.toString())
-      if (!response.ok) throw new Error('Failed to fetch resources')
-
-      const data = (await response.json()) as ResourcesResponse
+      const data = await api.get<ResourcesResponse>(API_ENDPOINTS.RESOURCES, params)
       setResources(data.data)
       setPagination(data.pagination)
     } catch (err) {

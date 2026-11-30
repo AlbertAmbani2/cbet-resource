@@ -44,7 +44,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: var(--fs-xs);
   flex-shrink: 0;
 }
 
@@ -66,14 +66,14 @@
 
 .trainer-step h4 {
   margin: 0 0 4px 0;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   color: var(--text-light);
 }
 
 .trainer-step p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -100,7 +100,7 @@
 .trainers-card h3 {
   margin-top: 0;
   margin-bottom: 16px;
-  font-size: 1.1rem;
+  font-size: var(--fs-lg);
   color: var(--text-light);
 }
 
@@ -117,7 +117,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
 }
 
@@ -150,13 +150,13 @@
 }
 
 .metric-value {
-  font-size: 1.2rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
   color: var(--text-light);
 }
 
 .metric-label {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;

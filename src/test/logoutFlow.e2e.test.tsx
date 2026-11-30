@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from '../features/auth'
 import Header from '../layouts/Header'
+import { AUTH_TOKEN_STORAGE_KEY, TRAINER_DATA_STORAGE_KEY } from '@shared/constants'
+
+const mockAuthToken = 'test-auth-token'
 
 // Mock pages for routing
 function HomePage() {
@@ -67,8 +70,8 @@ describe('Logout Flow - End-to-End', () => {
 
   it('should show user name and logout button when logged in', () => {
     // Set up logged-in state
-    localStorage.setItem('trainerId', 'trainer-123')
-    localStorage.setItem('trainerData', JSON.stringify({
+    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+    localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify({
       id: 'trainer-123',
       email: 'trainer@example.com',
       fullName: 'Jane Trainer',
@@ -92,8 +95,8 @@ describe('Logout Flow - End-to-End', () => {
 
   it('should clear localStorage when logout button is clicked', async () => {
     // Set up logged-in state
-    localStorage.setItem('trainerId', 'trainer-123')
-    localStorage.setItem('trainerData', JSON.stringify({
+    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+    localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify({
       id: 'trainer-123',
       email: 'trainer@example.com',
       fullName: 'Jane Trainer',
@@ -113,8 +116,8 @@ describe('Logout Flow - End-to-End', () => {
     )
     
     // Verify localStorage is populated
-    expect(localStorage.getItem('trainerId')).toBe('trainer-123')
-    expect(localStorage.getItem('trainerData')).toBeTruthy()
+    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(mockAuthToken)
+    expect(localStorage.getItem(TRAINER_DATA_STORAGE_KEY)).toBeTruthy()
 
     // Click logout
     const logoutButton = screen.getByRole('button', { name: /logout/i })
@@ -122,15 +125,15 @@ describe('Logout Flow - End-to-End', () => {
 
     // Verify localStorage is cleared
     await waitFor(() => {
-      expect(localStorage.getItem('trainerId')).toBeNull()
-      expect(localStorage.getItem('trainerData')).toBeNull()
+      expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull()
+      expect(localStorage.getItem(TRAINER_DATA_STORAGE_KEY)).toBeNull()
     })
   })
 
   it('should redirect to home page after logout', async () => {
     // Set up logged-in state
-    localStorage.setItem('trainerId', 'trainer-123')
-    localStorage.setItem('trainerData', JSON.stringify({
+    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+    localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify({
       id: 'trainer-123',
       email: 'trainer@example.com',
       fullName: 'Jane Trainer',
@@ -162,7 +165,7 @@ describe('Logout Flow - End-to-End', () => {
 
     // Verify we're redirected and localStorage is cleared
     await waitFor(() => {
-      expect(localStorage.getItem('trainerId')).toBeNull()
+      expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull()
     }, { timeout: 3000 })
   })
 
@@ -177,8 +180,8 @@ describe('Logout Flow - End-to-End', () => {
       isVerified: true
     }
 
-    localStorage.setItem('trainerId', trainerData.id)
-    localStorage.setItem('trainerData', JSON.stringify(trainerData))
+    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+    localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(trainerData))
 
     const user = userEvent.setup()
 
@@ -200,8 +203,8 @@ describe('Logout Flow - End-to-End', () => {
 
     // Step 3: Verify localStorage cleared
     await waitFor(() => {
-      expect(localStorage.getItem('trainerId')).toBeNull()
-      expect(localStorage.getItem('trainerData')).toBeNull()
+      expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull()
+      expect(localStorage.getItem(TRAINER_DATA_STORAGE_KEY)).toBeNull()
     })
 
     // Step 4: Verify logout button is gone
@@ -212,8 +215,8 @@ describe('Logout Flow - End-to-End', () => {
 
   it('should persist logout across page refresh', async () => {
     // Simulate a logged-in user
-    localStorage.setItem('trainerId', 'trainer-123')
-    localStorage.setItem('trainerData', JSON.stringify({
+    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, mockAuthToken)
+    localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify({
       id: 'trainer-123',
       email: 'trainer@example.com',
       fullName: 'Jane Trainer',

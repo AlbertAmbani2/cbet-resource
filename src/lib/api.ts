@@ -1,4 +1,5 @@
 import { API_BASE_URL, HTTP_HEADERS } from '@shared/constants'
+import { getAuthorizationHeader } from './authToken'
 
 export class ApiError extends Error {
   status: number
@@ -13,13 +14,15 @@ export class ApiError extends Error {
 }
 
 function getAuthHeaders(): Record<string, string> {
-  const trainerId = localStorage.getItem('trainerId')
   const headers: Record<string, string> = {
-    [HTTP_HEADERS.CONTENT_TYPE_JSON]: 'application/json',
+    [HTTP_HEADERS.CONTENT_TYPE]: HTTP_HEADERS.CONTENT_TYPE_JSON,
   }
-  if (trainerId) {
-    headers[HTTP_HEADERS.TRAINER_ID_HEADER] = trainerId
+
+  const authorization = getAuthorizationHeader()
+  if (authorization) {
+    headers[HTTP_HEADERS.AUTHORIZATION_HEADER] = authorization
   }
+
   return headers
 }
 
@@ -31,7 +34,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
       const body = await response.json()
       message = body.error || message
       details = body.details
-    } catch {}
+    } catch {
+      details = undefined
+    }
     throw new ApiError(message, response.status, details)
   }
   return response.json() as Promise<T>
@@ -43,13 +48,14 @@ export const api = {
     if (params) {
       Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v))
     }
-    return fetch(url.toString(), { headers: getAuthHeaders() }).then<T>(handleResponse)
+    return fetch(url.toString(), { headers: getAuthHeaders(), credentials: 'include' }).then<T>(handleResponse)
   },
 
   post<T>(path: string, body?: unknown): Promise<T> {
     return fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers: getAuthHeaders(),
+      credentials: 'include',
       body: body ? JSON.stringify(body) : undefined,
     }).then<T>(handleResponse)
   },
@@ -58,6 +64,7 @@ export const api = {
     return fetch(`${API_BASE_URL}${path}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
+      credentials: 'include',
       body: body ? JSON.stringify(body) : undefined,
     }).then<T>(handleResponse)
   },
@@ -66,18 +73,21 @@ export const api = {
     return fetch(`${API_BASE_URL}${path}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
+      credentials: 'include',
     }).then<T>(handleResponse)
   },
 
   upload<T>(path: string, formData: FormData): Promise<T> {
-    const trainerId = localStorage.getItem('trainerId')
     const headers: Record<string, string> = {}
-    if (trainerId) {
-      headers[HTTP_HEADERS.TRAINER_ID_HEADER] = trainerId
+    const authorization = getAuthorizationHeader()
+    if (authorization) {
+      headers[HTTP_HEADERS.AUTHORIZATION_HEADER] = authorization
     }
+
     return fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers,
+      credentials: 'include',
       body: formData,
     }).then<T>(handleResponse)
   },

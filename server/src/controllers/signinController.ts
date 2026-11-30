@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import { query } from '../db.js'
 import { validatePassword } from '../passwordHelper.js'
 import { ApiError } from '../types.js'
+import { signAuthToken } from '../config/auth.js'
 
 /**
  * POST /api/trainers/signin
@@ -26,7 +27,7 @@ export async function signin(req: Request, res: Response): Promise<void> {
 
     // Find trainer by email
     const result = await query(
-      'SELECT id, email, password, full_name, department, created_at, is_verified FROM trainers WHERE email = $1',
+      'SELECT id, email, password, full_name, department, created_at, is_verified, is_admin FROM trainers WHERE email = $1',
       [email.toLowerCase()]
     )
 
@@ -60,7 +61,9 @@ export async function signin(req: Request, res: Response): Promise<void> {
       fullName: trainer.full_name,
       department: trainer.department,
       createdAt: trainer.created_at,
-      isVerified: trainer.is_verified
+      isVerified: trainer.is_verified,
+      isAdmin: Boolean(trainer.is_admin),
+      token: signAuthToken({ id: trainer.id, isAdmin: Boolean(trainer.is_admin) })
     })
   } catch (error) {
     console.error('[Controller] Signin error:', error)

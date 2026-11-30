@@ -1,1 +1,41 @@
 @import "tailwindcss";
+
+@theme {
+  --color-brand-50: #e8f8f0;
+  --color-brand-100: #c9efdd;
+  --color-brand-200: #9be3c3;
+  --color-brand-300: #63d2a3;
+  --color-brand-400: #2ebb83;
+  --color-brand-500: #0aa26d;
+  --color-brand-600: #088a5d;
+  --color-brand-700: #07704c;
+  --color-brand-800: #075a3e;
+  --color-brand-900: #064a34;
+
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+  --text-6xl: 3.75rem;
+  --text-hero: clamp(2.75rem, 6vw, 4.75rem);
+
+  --leading-compact: 1.45;
+  --leading-body: 1.65;
+  --leading-heading: 1.18;
+  --leading-display: 1.05;
+
+  --tracking-tighter: -0.04em;
+  --tracking-tight: -0.025em;
+  --tracking-snug: -0.01em;
+  --tracking-wide: 0.08em;
+  --tracking-widest: 0.14em;
+}

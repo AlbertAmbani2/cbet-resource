@@ -203,7 +203,7 @@ async function seedResources() {
       process.exit(1);
     }
 
-    const trainerIds = trainersResult.rows.map((row: any) => row.id);
+    const trainerIds = trainersResult.rows.map((row: { id: string }) => row.id);
     console.log(`✓ Found ${trainerIds.length} trainers to link resources to`);
 
     let insertedCount = 0;

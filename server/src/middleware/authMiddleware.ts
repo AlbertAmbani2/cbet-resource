@@ -1,23 +1,56 @@
 import { Request, Response, NextFunction } from 'express';
+import { query } from '../db.js';
+import { getBearerToken, verifyAuthToken } from '../config/auth.js';
 
 export interface AuthRequest extends Request {
   trainerId?: string;
+  isAdmin?: boolean;
 }
 
-export function requireTrainerAuth(req: Request, res: Response, next: NextFunction): void {
-  const trainerId = req.headers['x-trainer-id'] as string | undefined;
+export async function requireTrainerAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const token = getBearerToken(req.headers.authorization);
 
-  if (!trainerId || typeof trainerId !== 'string' || trainerId.trim().length === 0) {
-    res.status(401).json({ error: 'Unauthorized: x-trainer-id header is required' });
+  if (!token) {
+    res.status(401).json({ error: 'Unauthorized: bearer token is required' });
     return;
   }
 
-  (req as AuthRequest).trainerId = trainerId;
+  const claims = verifyAuthToken(token);
+  if (!claims) {
+    res.status(401).json({ error: 'Unauthorized: invalid or expired token' });
+    return;
+  }
+
+  try {
+    const result = await query('SELECT id, is_admin FROM trainers WHERE id = $1', [claims.trainerId]);
+
+    if (result.rows.length === 0) {
+      res.status(401).json({ error: 'Unauthorized: trainer not found' });
+      return;
+    }
+
+    const authRequest = req as AuthRequest;
+    authRequest.trainerId = result.rows[0].id as string;
+    authRequest.isAdmin = Boolean(result.rows[0].is_admin);
+    next();
+  } catch (error) {
+    console.error('[Auth] Trainer lookup failed:', error);
+    res.status(500).json({ error: 'Failed to authenticate trainer' });
+  }
+}
+
+export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+  if (!(req as AuthRequest).isAdmin) {
+    res.status(403).json({ error: 'Forbidden: admin access required' });
+    return;
+  }
+
   next();
 }
 
 export function requireTrainerOwnership(req: Request, res: Response, next: NextFunction): void {
-  const authTrainerId = (req as AuthRequest).trainerId;
+  const authRequest = req as AuthRequest;
+  const authTrainerId = authRequest.trainerId;
   const targetTrainerId = req.params.id;
 
   if (!authTrainerId) {

@@ -8,23 +8,30 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "vitest",
-    "seed:resources": "tsx src/seeds/resourceSeed.ts"
+    "test": "vitest run",
+    "seed:resources": "tsx src/seeds/resourceSeed.ts",
+    "reset:password": "tsx src/seeds/resetPassword.ts"
   },
   "dependencies": {
-    "express": "^4.18.2",
+    "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
-    "bcryptjs": "^2.4.3",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "pg": "^8.11.3",
     "uuid": "^9.0.1"
   },
   "devDependencies": {
-    "typescript": "~5.3.3",
-    "@types/node": "^20.10.6",
-    "@types/express": "^4.17.21",
     "@types/bcryptjs": "^2.4.2",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^20.10.6",
     "@types/pg": "^8.11.3",
-    "tsx": "^4.7.0"
+    "tsx": "^4.7.0",
+    "typescript": "~5.3.3",
+    "vite": "^7.0.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -82,9 +82,9 @@ describe('Trainer Signup Integration', () => {
     await renderApp()
     const modal = openSignupModal()
 
-    fireEvent.click(within(modal).getByText('Next'))
-    expect(within(modal).getByRole('alert')).toHaveTextContent('Email is required')
-    expect(within(modal).getByText('Email & Password')).toBeInTheDocument()
+    fireEvent.click(within(modal).getByText('Create Account'))
+    expect(within(modal).getByText('Email is required')).toBeInTheDocument()
+    expect(within(modal).getByLabelText('Email Address')).toBeInTheDocument()
   })
 
   it('progresses through signup, submits to the API, and shows sign-in action', async () => {
@@ -107,27 +107,13 @@ describe('Trainer Signup Integration', () => {
     } as Response)
 
     await renderApp()
-    let modal = openSignupModal()
+    const modal = openSignupModal()
 
     fireEvent.change(within(modal).getByLabelText('Email Address'), { target: { value: 'trainer@example.com' } })
     fireEvent.change(within(modal).getByLabelText('Password'), { target: { value: 'SecurePass123!' } })
-    fireEvent.click(within(modal).getByText('Next'))
-
-    await waitFor(() => {
-      expect(screen.getByText('Your Profile')).toBeInTheDocument()
-    })
-    modal = screen.getByRole('dialog', { name: /Create Your Trainer Account/i })
-
     fireEvent.change(within(modal).getByLabelText('Full Name'), { target: { value: 'John Smith' } })
-    fireEvent.click(within(modal).getByText('Next'))
-
-    await waitFor(() => {
-      expect(screen.getByText('Choose Department')).toBeInTheDocument()
-    })
-    modal = screen.getByRole('dialog', { name: /Create Your Trainer Account/i })
-
-    fireEvent.change(within(modal).getByLabelText('Department'), { target: { value: 'ICT' } })
-    fireEvent.click(within(modal).getByText('Complete Setup'))
+    fireEvent.click(within(modal).getByRole('button', { name: 'ICT' }))
+    fireEvent.click(within(modal).getByText('Create Account'))
 
     await waitFor(() => {
       expect(screen.getByText(/Account created successfully!/)).toBeInTheDocument()

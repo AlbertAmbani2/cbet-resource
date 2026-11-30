@@ -1,2 +1,7 @@
-export { DashboardPage } from './DashboardPage'
+export { default as DashboardPage } from './OverviewPage'
+export { default as OverviewPage } from './OverviewPage'
+export { default as ProfilePage } from './ProfilePage'
+export { default as MyResourcesPage } from './MyResourcesPage'
+export { default as SettingsPage } from './SettingsPage'
 export { ProfileUpdateForm } from './ProfileUpdateForm'
+export { useTrainerProfile } from './useTrainerProfile'

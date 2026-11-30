@@ -2,20 +2,33 @@ import { Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { query } from '../db.js';
 import type { ReviewRequest, Review, RatingAggregate, ApiError } from '../types.js';
+import type { AuthRequest } from '../middleware/authMiddleware.js';
 
 const VALID_RATINGS = [1, 2, 3, 4, 5];
 
-function formatReview(row: any): Review {
+interface ReviewRow {
+  id: string;
+  resource_id: string;
+  trainer_id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  updated_at: string;
+  trainer_name?: string | null;
+  trainer_department?: string | null;
+}
+
+function formatReview(row: ReviewRow): Review {
   return {
     id: row.id,
     resourceId: row.resource_id,
     trainerId: row.trainer_id,
     rating: row.rating,
-    comment: row.comment,
+    comment: row.comment ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    trainerName: row.trainer_name,
-    trainerDepartment: row.trainer_department
+    trainerName: row.trainer_name ?? undefined,
+    trainerDepartment: row.trainer_department ?? undefined
   };
 }
 
@@ -26,10 +39,10 @@ function formatReview(row: any): Review {
 export async function createReview(req: Request, res: Response): Promise<void> {
   try {
     const resourceId = req.params.resourceId;
-    const trainerId = req.headers['x-trainer-id'] as string | undefined;
+    const trainerId = (req as AuthRequest).trainerId;
 
     if (!trainerId) {
-      res.status(401).json({ error: 'x-trainer-id header is required' });
+      res.status(401).json({ error: 'Unauthorized' });
       return;
     }
 
@@ -145,10 +158,10 @@ export async function listReviews(req: Request, res: Response): Promise<void> {
 export async function updateReview(req: Request, res: Response): Promise<void> {
   try {
     const { resourceId, reviewId } = req.params;
-    const trainerId = req.headers['x-trainer-id'] as string | undefined;
+    const trainerId = (req as AuthRequest).trainerId;
 
     if (!trainerId) {
-      res.status(401).json({ error: 'x-trainer-id header is required' });
+      res.status(401).json({ error: 'Unauthorized' });
       return;
     }
 
@@ -210,10 +223,10 @@ export async function updateReview(req: Request, res: Response): Promise<void> {
 export async function deleteReview(req: Request, res: Response): Promise<void> {
   try {
     const { resourceId, reviewId } = req.params;
-    const trainerId = req.headers['x-trainer-id'] as string | undefined;
+    const trainerId = (req as AuthRequest).trainerId;
 
     if (!trainerId) {
-      res.status(401).json({ error: 'x-trainer-id header is required' });
+      res.status(401).json({ error: 'Unauthorized' });
       return;
     }
 

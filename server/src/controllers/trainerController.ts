@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { query } from '../db.js';
 import { hashPassword, validatePasswordStrength } from '../passwordHelper.js';
+import { formatResourceResponse, type ResourceRow } from './resourceController.js';
+import { signAuthToken } from '../config/auth.js';
 import {
   TrainerSignupRequest,
   TrainerProfileUpdate,
@@ -14,6 +16,23 @@ const VALID_DEPARTMENTS: TrainerDepartment[] = [
   'ICT', 'Business', 'Automotive', 'Hospitality',
   'Construction', 'Tourism', 'Health', 'Agriculture', 'Other'
 ];
+
+interface TrainerRow {
+  id: string;
+  email: string;
+  full_name: string;
+  department: TrainerDepartment;
+  created_at: string;
+  is_verified: boolean;
+  bio?: string | null;
+  institution?: string | null;
+  contact_email?: string | null;
+  verification_status?: string | null;
+  is_admin?: boolean;
+  total_uploads?: number;
+  total_downloads?: number;
+  updated_at?: string | null;
+}
 
 /**
  * Validate trainer signup request
@@ -88,7 +107,7 @@ export async function signup(req: Request, res: Response): Promise<void> {
     const result = await query(
       `INSERT INTO trainers (id, email, password, full_name, department, created_at, is_verified)
        VALUES ($1, $2, $3, $4, $5, NOW(), false)
-       RETURNING id, email, full_name, department, created_at, is_verified`,
+       RETURNING id, email, full_name, department, created_at, is_verified, is_admin`,
       [trainerId, email.toLowerCase(), hashedPassword, fullName, department]
     );
 
@@ -100,7 +119,9 @@ export async function signup(req: Request, res: Response): Promise<void> {
       fullName: trainer.full_name,
       department: trainer.department,
       createdAt: trainer.created_at,
-      isVerified: trainer.is_verified
+      isVerified: trainer.is_verified,
+      isAdmin: Boolean(trainer.is_admin),
+      token: signAuthToken({ id: trainer.id, isAdmin: Boolean(trainer.is_admin) })
     });
   } catch (error) {
     console.error('[Controller] Signup error:', error);
@@ -112,7 +133,7 @@ export async function signup(req: Request, res: Response): Promise<void> {
   }
 }
 
-function formatTrainerResponse(row: any): TrainerResponse {
+function formatTrainerResponse(row: TrainerRow): TrainerResponse {
   return {
     id: row.id,
     email: row.email,
@@ -120,14 +141,14 @@ function formatTrainerResponse(row: any): TrainerResponse {
     department: row.department,
     createdAt: row.created_at,
     isVerified: row.is_verified,
-    bio: row.bio,
-    institution: row.institution,
-    contactEmail: row.contact_email,
-    verificationStatus: row.verification_status,
+    bio: row.bio ?? undefined,
+    institution: row.institution ?? undefined,
+    contactEmail: row.contact_email ?? undefined,
+    verificationStatus: row.verification_status ?? undefined,
     isAdmin: row.is_admin,
     totalUploads: row.total_uploads,
     totalDownloads: row.total_downloads,
-    updatedAt: row.updated_at
+    updatedAt: row.updated_at ?? undefined
   };
 }
 
@@ -150,9 +171,12 @@ function validateProfileUpdate(body: unknown): { valid: boolean; error?: string 
     if (typeof update.contactEmail !== 'string') {
       return { valid: false, error: 'contactEmail must be a string' };
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(update.contactEmail)) {
-      return { valid: false, error: 'contactEmail format is invalid' };
+    const email = update.contactEmail.trim();
+    if (email) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return { valid: false, error: 'contactEmail format is invalid' };
+      }
     }
   }
 
@@ -168,7 +192,7 @@ export async function getTrainerProfile(req: Request, res: Response): Promise<vo
     const trainerId = req.params.id;
 
     const result = await query(
-      'SELECT id, email, full_name, department, bio, institution, contact_email, verification_status, is_verified, total_uploads, total_downloads, created_at, updated_at FROM trainers WHERE id = $1',
+      'SELECT id, email, full_name, department, bio, institution, contact_email, verification_status, is_verified, is_admin, total_uploads, total_downloads, created_at, updated_at FROM trainers WHERE id = $1',
       [trainerId]
     );
 
@@ -198,6 +222,12 @@ export async function updateTrainerProfile(req: Request, res: Response): Promise
     }
 
     const update = req.body as TrainerProfileUpdate;
+    const fullName = update.fullName?.trim();
+    const bio = update.bio?.trim();
+    const institution = update.institution?.trim();
+    const contactEmail = update.contactEmail?.trim();
+    const department = update.department;
+
     const result = await query(
       `UPDATE trainers SET
          full_name = COALESCE($1, full_name),
@@ -207,8 +237,15 @@ export async function updateTrainerProfile(req: Request, res: Response): Promise
          department = COALESCE($5, department),
          updated_at = NOW()
        WHERE id = $6
-       RETURNING id, email, full_name, department, bio, institution, contact_email, verification_status, is_verified, total_uploads, total_downloads, created_at, updated_at`,
-      [update.fullName, update.bio, update.institution, update.contactEmail, update.department, trainerId]
+       RETURNING id, email, full_name, department, bio, institution, contact_email, verification_status, is_verified, is_admin, total_uploads, total_downloads, created_at, updated_at`,
+      [
+        fullName || null,
+        bio || null,
+        institution || null,
+        contactEmail || null,
+        department ?? null,
+        trainerId
+      ]
     );
 
     if (result.rows.length === 0) {
@@ -236,7 +273,7 @@ export async function getMyProfile(req: Request, res: Response): Promise<void> {
     }
 
     const result = await query(
-      'SELECT id, email, full_name, department, bio, institution, contact_email, verification_status, is_verified, total_uploads, total_downloads, created_at, updated_at FROM trainers WHERE id = $1',
+      'SELECT id, email, full_name, department, bio, institution, contact_email, verification_status, is_verified, is_admin, total_uploads, total_downloads, created_at, updated_at FROM trainers WHERE id = $1',
       [trainerId]
     );
 
@@ -325,19 +362,7 @@ export async function getTrainerResources(req: Request, res: Response): Promise<
       [trainerId, 'approved', limitNum, offset]
     );
 
-    const resources = result.rows.map((row: any) => ({
-      id: row.id,
-      trainerId: row.trainer_id,
-      title: row.title,
-      department: row.department,
-      resourceType: row.resource_type,
-      description: row.description,
-      fileUrl: row.file_url,
-      status: row.status,
-      downloadCount: row.download_count,
-      rating: row.rating,
-      createdAt: row.created_at
-    }));
+    const resources = (result.rows as ResourceRow[]).map(formatResourceResponse);
 
     res.status(200).json({
       data: resources,
