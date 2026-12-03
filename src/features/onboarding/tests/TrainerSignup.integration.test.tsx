@@ -78,6 +78,40 @@ describe('Trainer Signup Integration', () => {
     })
   })
 
+  it('marks the dialog as modal', async () => {
+    await renderApp()
+    const modal = openSignupModal()
+
+    expect(modal).toHaveAttribute('aria-modal', 'true')
+  })
+
+  it('locks background scroll and restores it when Escape closes the modal', async () => {
+    await renderApp()
+    openSignupModal()
+
+    expect(document.body.style.overflow).toBe('hidden')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(document.body.style.overflow).not.toBe('hidden')
+  })
+
+  it('moves focus into the dialog and keeps Tab inside it', async () => {
+    await renderApp()
+    const modal = openSignupModal()
+
+    await waitFor(() => {
+      expect(within(modal).getByLabelText('Close')).toHaveFocus()
+    })
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+
+    expect(within(modal).getByRole('button', { name: 'Sign in' })).toHaveFocus()
+  })
+
   it('shows inline validation errors without leaving the current step', async () => {
     await renderApp()
     const modal = openSignupModal()

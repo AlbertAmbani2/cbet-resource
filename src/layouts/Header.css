@@ -175,7 +175,7 @@
     top: 0;
     right: -100%;
     width: 280px;
-    height: 100vh;
+    height: 100dvh;
     flex-direction: column;
     background: var(--dark-secondary);
     border-left: 1px solid var(--border-color);
