@@ -1,8 +1,6 @@
-import { mkdirSync } from 'node:fs';
 import { extname } from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
-import { v4 as uuidv4 } from 'uuid';
 import {
   listResources,
   getResourceById,
@@ -11,17 +9,12 @@ import {
   uploadResource
 } from '../controllers/resourceController.js';
 import { requireTrainerAuth } from '../middleware/authMiddleware.js';
-import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES, UPLOAD_DIR } from '../config/upload.js';
+import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from '../config/upload.js';
 
 const router = Router();
 
-mkdirSync(UPLOAD_DIR, { recursive: true });
-
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-    filename: (_req, file, cb) => cb(null, `${uuidv4()}${extname(file.originalname).toLowerCase()}`)
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
   fileFilter: (_req, file, cb) => {
     const extension = extname(file.originalname).toLowerCase();

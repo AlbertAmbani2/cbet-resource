@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
-import { unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
 import { getClient, query } from '../db.js';
-import { ALLOWED_UPLOAD_TYPES, UPLOAD_URL_PREFIX } from '../config/upload.js';
+import { ALLOWED_UPLOAD_TYPES } from '../config/upload.js';
+import { getSupabaseStorage, MATERIALS_BUCKET } from '../config/storage.js';
 import type { AuthRequest } from '../middleware/authMiddleware.js';
 import type {
   Resource,
@@ -105,8 +105,9 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
   }
 
   const extension = path.extname(req.file.originalname).toLowerCase();
-  if (!ALLOWED_UPLOAD_TYPES[extension]) {
-    await unlink(req.file.path).catch(() => undefined);
+  const contentType = ALLOWED_UPLOAD_TYPES[extension];
+
+  if (!contentType) {
     res.status(400).json({ error: 'Unsupported file type' });
     return;
   }
@@ -119,26 +120,39 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
   const cbetUnits = body.cbetUnits?.trim() || null;
 
   if (title.length < 3 || title.length > 120) {
-    await unlink(req.file.path).catch(() => undefined);
     res.status(400).json({ error: 'Title must be between 3 and 120 characters' });
     return;
   }
 
   if (!DEPARTMENTS.includes(department)) {
-    await unlink(req.file.path).catch(() => undefined);
     res.status(400).json({ error: `Department must be one of: ${DEPARTMENTS.join(', ')}` });
     return;
   }
 
   if (!RESOURCE_TYPES.includes(resourceType)) {
-    await unlink(req.file.path).catch(() => undefined);
     res.status(400).json({ error: `Resource type must be one of: ${RESOURCE_TYPES.join(', ')}` });
     return;
   }
 
+  const resourceId = uuidv4();
+  const objectPath = `resources/${resourceId}/${uuidv4()}${extension}`;
+  let uploadedObjectPath: string | null = null;
   let client: Awaited<ReturnType<typeof getClient>> | null = null;
 
   try {
+    const storage = getSupabaseStorage().storage.from(MATERIALS_BUCKET);
+
+    const { error: uploadError } = await storage.upload(objectPath, req.file.buffer, {
+      contentType,
+      upsert: false,
+    });
+
+    if (uploadError) {
+      throw new Error(`Storage upload failed: ${uploadError.message}`);
+    }
+
+    uploadedObjectPath = objectPath;
+
     client = await getClient();
     await client.query('BEGIN');
 
@@ -149,14 +163,14 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending_review', NOW())
       RETURNING *`,
       [
-        uuidv4(),
+        resourceId,
         trainerId,
         title,
         department,
         resourceType,
         description,
         cbetUnits,
-        `${UPLOAD_URL_PREFIX}/${path.basename(req.file.filename)}`,
+        objectPath,
       ]
     );
 
@@ -168,7 +182,17 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
     if (client) {
       await client.query('ROLLBACK').catch(() => undefined);
     }
-    await unlink(req.file.path).catch(() => undefined);
+
+    if (uploadedObjectPath) {
+      try {
+        await getSupabaseStorage()
+          .storage.from(MATERIALS_BUCKET)
+          .remove([uploadedObjectPath]);
+      } catch (cleanupError) {
+        console.error('[Controller] Storage cleanup failed:', cleanupError);
+      }
+    }
+
     console.error('[Controller] Upload resource error:', error);
     const err: ApiError = {
       error: 'Failed to upload resource',
