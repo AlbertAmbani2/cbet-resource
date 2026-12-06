@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "seed:resources": "tsx src/seeds/resourceSeed.ts",
-    "reset:password": "tsx src/seeds/resetPassword.ts"
+    "reset:password": "tsx src/seeds/resetPassword.ts",
+    "migrate:storage": "tsx src/scripts/migrateUploadsToSupabase.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
