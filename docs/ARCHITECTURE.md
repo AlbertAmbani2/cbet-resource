@@ -87,7 +87,7 @@ server/
 │   ├── middleware/          # JWT bearer auth + admin role guard
 │   ├── config/              # Upload limits, JWT signing, M-Pesa Daraja helpers
 │   └── seeds/               # Database seed scripts
-└── .env                     # PORT, DATABASE_URL, FRONTEND_URL, MPESA_*
+└── .env                     # PORT, DATABASE_URL, FRONTEND_URL, JWT_*, MPESA_*
 ```
 
 ### API Pattern
@@ -106,9 +106,11 @@ server/
 - `POST /api/payments/mpesa/stk` starts Daraja STK Push; `POST /api/payments/mpesa/callback`
   records the result idempotently. Access is polled from the browser and recoverable by
   phone number.
-- Uploaded files still live under `server/uploads`, but `express.static('/uploads')` is
-  removed. All delivery goes through `GET /api/materials/:id/download`, which checks the
-  entitlement before streaming the file and incrementing `download_count`.
+- New uploads are stored in a private Supabase Storage bucket (`materials`) as object paths
+  (`resources/<resource-id>/<file>`); `resources.file_url` stores that path. `GET /api/materials/:id/download`
+  checks entitlement, increments `download_count`/`last_downloaded`, then issues a short-lived signed URL
+  redirect. Legacy `/uploads/*` rows are supported only as a migration fallback; `server/uploads` is not
+  the durable production store. The Supabase service role key is backend-only.
 - Legacy subscription/payment-plan tables remain in the database for compatibility but
   have no active routes, UI, or shared constants.
 

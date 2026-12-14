@@ -1,6 +1,6 @@
 # Implementation Status
 
-> Last updated: **2026-11-24** · Uncommitted work: portal split + marketplace write APIs + per-material M-Pesa payments
+> Last updated: **2026-12-04** · In progress: durable hosting prep (Supabase Storage uploads/downloads + Render/Supabase deployment)
 
 ## Stage Summary
 
@@ -34,7 +34,7 @@ Subscription Plans                                                              
 | Ratings | `ReviewSummary.tsx`, `StarRating.tsx` | `GET /api/resources/:id/rating` | Average + distribution |
 | Paid/free download | `MaterialDownloadButton.tsx`, `ResourceCard.tsx` | `GET /api/materials/:id/download` | Cookie/phone entitlement; old tracking endpoint retired |
 | Leaderboard | `LeaderboardPage.tsx` | `GET /api/trainers/leaderboard` | Ranked by download count |
-| Resource upload | `ResourceUploadPage.tsx` | `POST /api/resources/upload` | Multipart file stored under `server/uploads`, row created as `pending_review`, default price `0` |
+| Resource upload | `ResourceUploadPage.tsx` | `POST /api/resources/upload` | Multipart upload to private Supabase Storage (`materials`); `file_url` stores object path; row created as `pending_review`, default price `0` |
 | My resources | `MyResourcesPage.tsx` | `GET /api/trainers/me/resources` | Owner sees all submission statuses |
 | Admin moderation + pricing | `AdminPage.tsx` | `GET /api/admin/resources`, `PUT /:id/approve`, `/reject`, `/pricing` | Server-enforced `is_admin` guard; KES 0 = free |
 | M-Pesa purchase | `MaterialPurchaseModal.tsx`, `src/lib/materialAccess.ts` | `POST /api/payments/mpesa/stk`, `/callback`, `GET .../access` | STK Push sandbox flow + phone access recovery |
@@ -63,8 +63,9 @@ Subscription Plans                                                              
   are listed in `server/.env.example`. No SDK dependency was added.
 - The purchase cookie and phone-based lookup both resolve permanent access; no learner
   account is required.
-- Raw `/uploads/*` static serving is removed. Files remain in `server/uploads` but are
-  only reachable through `GET /api/materials/:id/download`.
+- Raw `/uploads/*` static serving is removed. New uploads go to private Supabase Storage;
+  downloads use short-lived signed URLs after entitlement checks. Legacy `/uploads/*` DB rows
+  are supported only until `yarn migrate:storage` is run; `server/uploads` is not durable.
 
 ### Still required before live sandbox testing
 
@@ -73,6 +74,14 @@ Subscription Plans                                                              
 - Production Daraja credentials, refunds, and card payments are out of scope.
 
 ---
+- Set backend env vars on Render: `DATABASE_URL`, `PGSSLMODE=require`, `FRONTEND_URL`,
+  `JWT_SECRET`, `JWT_EXPIRES_IN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `SUPABASE_STORAGE_BUCKET`, and M-Pesa vars as needed.
+- Create private Supabase `materials` bucket.
+- Deploy backend and confirm `GET /health` returns `status: ok`, `database: ready`.
+- Set frontend `VITE_API_URL=https://<backend>.onrender.com` and redeploy static site.
+- Back up legacy rows, then run `cd server; yarn migrate:storage`.
+- Confirm no new uploads land in `server/uploads` and downloads redirect to signed URLs.
 
 ## Implemented in the marketplace phase ✅
 

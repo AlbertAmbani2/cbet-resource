@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises';
 import { Request, Response } from 'express';
 import { query } from '../db.js';
 import { UPLOAD_DIR } from '../config/upload.js';
+import { getSupabaseStorage, MATERIALS_BUCKET } from '../config/storage.js';
 import { normalizeMsisdn } from '../config/mpesa.js';
 import { findCompletedPurchase, readAccessCookie } from './paymentController.js';
 import type { ApiError } from '../types.js';
@@ -44,19 +45,61 @@ export async function downloadMaterial(req: Request, res: Response): Promise<voi
       }
     }
 
-    const fileName = path.basename(resource.file_url);
-    const filePath = path.resolve(UPLOAD_DIR, fileName);
+    const fileRef = resource.file_url;
+    const fileName = path.posix.basename(fileRef.replace(/\\/g, '/'));
 
-    if (!filePath.startsWith(`${UPLOAD_DIR}${path.sep}`)) {
-      res.status(400).json({ error: 'Invalid file path' });
+    if (fileRef.startsWith('http://') || fileRef.startsWith('https://')) {
+      await query(
+        `UPDATE resources
+         SET download_count = download_count + 1, last_downloaded = NOW()
+         WHERE id = $1`,
+        [resource.id]
+      );
+      res.redirect(fileRef);
       return;
     }
 
-    try {
-      await access(filePath);
-    } catch {
-      res.status(404).json({ error: 'Material file is unavailable' });
+    if (fileRef.startsWith('/uploads/')) {
+      const legacyName = path.basename(fileRef);
+      const filePath = path.resolve(UPLOAD_DIR, legacyName);
+
+      if (!filePath.startsWith(`${UPLOAD_DIR}${path.sep}`)) {
+        res.status(400).json({ error: 'Invalid file path' });
+        return;
+      }
+
+      try {
+        await access(filePath);
+      } catch {
+        res.status(404).json({ error: 'Material file is unavailable' });
+        return;
+      }
+
+      await query(
+        `UPDATE resources
+         SET download_count = download_count + 1, last_downloaded = NOW()
+         WHERE id = $1`,
+        [resource.id]
+      );
+
+      res.download(filePath, legacyName, error => {
+        if (error && !res.headersSent) {
+          const err: ApiError = {
+            error: 'Failed to download material',
+            details: error.message,
+          };
+          res.status(500).json(err);
+        }
+      });
       return;
+    }
+
+    const { data, error: signedUrlError } = await getSupabaseStorage()
+      .storage.from(MATERIALS_BUCKET)
+      .createSignedUrl(fileRef, 60, { download: fileName });
+
+    if (signedUrlError || !data?.signedUrl) {
+      throw new Error(signedUrlError?.message ?? 'Failed to create signed download URL');
     }
 
     await query(
@@ -66,15 +109,7 @@ export async function downloadMaterial(req: Request, res: Response): Promise<voi
       [resource.id]
     );
 
-    res.download(filePath, fileName, error => {
-      if (error && !res.headersSent) {
-        const err: ApiError = {
-          error: 'Failed to download material',
-          details: error.message,
-        };
-        res.status(500).json(err);
-      }
-    });
+    res.redirect(data.signedUrl);
   } catch (error) {
     console.error('[Downloads] Material download error:', error);
     const err: ApiError = {
