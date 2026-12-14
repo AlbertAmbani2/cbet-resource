@@ -11,7 +11,7 @@ export default function Footer() {
       <div className="container">
         <div className="footer-content">
           <div className="footer-section brand">
-            <h3 className="footer-logo">cbet-resource</h3>
+            <h3 className="footer-logo">tvet-resource</h3>
             <p className="footer-description">
               Empowering TVET education in Kenya by supporting Trainers
               with admin-reviewed digital learning resources.
@@ -82,7 +82,7 @@ export default function Footer() {
         <div className="footer-divider"></div>
 
         <div className="footer-bottom">
-          <p>Copyright cbet-resource. All rights reserved | Empowering TVET Education in Kenya</p>
+          <p>Copyright tvet-resource. All rights reserved | Empowering TVET Education in Kenya</p>
         </div>
       </div>
     </footer>
