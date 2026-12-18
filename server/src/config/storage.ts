@@ -8,6 +8,25 @@ export const MATERIALS_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'material
 const supabaseUrl = process.env.SUPABASE_URL
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
+function looksLikeServiceRoleKey(key: string): boolean {
+  if (key.startsWith('sb_secret_')) return true
+  if (key.startsWith('sb_publishable_') || key.startsWith('sb_anon_')) return false
+
+  const parts = key.split('.')
+  if (parts.length !== 3) return true
+
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as { role?: string }
+    if (typeof payload.role === 'string') {
+      return payload.role === 'service_role'
+    }
+  } catch {
+    return true
+  }
+
+  return true
+}
+
 function getStorageConfigError(): string | null {
   if (!supabaseUrl) {
     return 'SUPABASE_URL is not set'
@@ -15,17 +34,16 @@ function getStorageConfigError(): string | null {
   if (!serviceRoleKey) {
     return 'SUPABASE_SERVICE_ROLE_KEY is not set'
   }
+  if (!looksLikeServiceRoleKey(serviceRoleKey)) {
+    return 'SUPABASE_SERVICE_ROLE_KEY must be the Supabase service_role secret key (Project Settings > API), not a publishable/anon key'
+  }
   return null
 }
 
 const configError = getStorageConfigError()
 
-if (configError && process.env.NODE_ENV === 'production') {
-  throw new Error(`${configError}. Supabase Storage is required in production.`)
-}
-
 if (configError) {
-  console.warn(`[Storage] ${configError}. File uploads/downloads will fail until configured.`)
+  console.error(`[Storage] ${configError}. File uploads/downloads will fail until configured.`)
 }
 
 let client: SupabaseClient | null = null
