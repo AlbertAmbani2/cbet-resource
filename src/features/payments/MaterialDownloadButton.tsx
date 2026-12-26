@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CreditCard, Download, Loader } from 'lucide-react'
 import type { Resource } from '@shared/types'
 import { checkMaterialAccess, startMaterialDownload } from '../../lib/materialAccess'
@@ -24,12 +24,19 @@ export default function MaterialDownloadButton({ resource, className, onDownload
   })
   const [purchaseOpen, setPurchaseOpen] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
+  const resetTimerRef = useRef<number | null>(null)
 
   const free = resource.priceKes <= 0
   const currentResult = accessResult.resourceId === resource.id ? accessResult : null
   const purchased = free || Boolean(currentResult?.purchased)
   const checking = !free && !currentResult?.checked
   const requiresPayment = !free && !purchased
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (free) return
@@ -56,7 +63,8 @@ export default function MaterialDownloadButton({ resource, className, onDownload
     startMaterialDownload(resource.id)
     setDownloaded(true)
     onDownloaded?.()
-    window.setTimeout(() => setDownloaded(false), 2000)
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current)
+    resetTimerRef.current = window.setTimeout(() => setDownloaded(false), 2000)
   }
 
   const handleClick = () => {
@@ -93,7 +101,7 @@ export default function MaterialDownloadButton({ resource, className, onDownload
         {label}
       </button>
 
-      {purchaseOpen && (
+      {purchaseOpen && !purchased && (
         <MaterialPurchaseModal
           resource={resource}
           onClose={() => setPurchaseOpen(false)}

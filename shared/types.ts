@@ -51,6 +51,22 @@ export interface AuthResponse extends TrainerResponse {
   token: string;
 }
 
+export interface VerifyEmailRequest {
+  token: string;
+}
+
+export interface ResendVerificationRequest{
+  email: string;
+}
+
+export interface SignupVerificationrequiredResponse {
+  requiresEmailVerification: true;
+  email: string;
+  message?: string;
+}
+
+export type SignupResponse = AuthResponse | SignupVerificationrequiredResponse;
+
 export interface TrainerProfileUpdate {
   fullName?: string;
   bio?: string;

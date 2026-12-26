@@ -311,6 +311,23 @@ export async function runMigrations(): Promise<void> {
     `);
     console.log('[Migrations] Migration 9 completed');
 
+    // Migration 10: Email verification for password signups
+    console.log('[Migrations] Migration 10: Adding email verification fields...');
+    await query(`
+      ALTER TABLE trainers ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMP;
+      ALTER TABLE trainers ADD COLUMN IF NOT EXISTS verification_token_hash VARCHAR(64);
+      ALTER TABLE trainers ADD COLUMN IF NOT EXISTS verification_token_expires_at TIMESTAMP;
+      ALTER TABLE trainers ADD COLUMN IF NOT EXISTS verification_sent_at TIMESTAMP;
+      CREATE INDEX IF NOT EXISTS idx_trainers_verification_token_hash ON trainers(verification_token_hash);
+
+      UPDATE trainers
+      SET is_verified = TRUE,
+          email_verified_at = COALESCE(email_verified_at, created_at, NOW())
+      WHERE password IS NOT NULL
+        AND email_verified_at IS NULL;
+    `);
+    console.log('[Migrations] Migration 10 completed');
+
     console.log('[Migrations] All migrations completed successfully');
   } catch (error) {
     console.error('[Migrations] Migration failed:', error);

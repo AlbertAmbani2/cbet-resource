@@ -50,12 +50,16 @@ export default function ResourceDetailPage() {
     void fetchData()
   }, [fetchData, refreshKey])
 
+  const handleDownloaded = useCallback(() => {
+    setRefreshKey(k => k + 1)
+  }, [])
+
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return '—'
     return new Date(dateStr).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
   }
 
-  if (loading) {
+  if (loading && !resource) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="flex items-center gap-3 text-slate-500">
@@ -151,6 +155,7 @@ export default function ResourceDetailPage() {
             <MaterialDownloadButton
               resource={resource}
               className="flex-1 rounded-2xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-700 transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
+              onDownloaded={handleDownloaded}
             />
             {trainer && (
               <Link

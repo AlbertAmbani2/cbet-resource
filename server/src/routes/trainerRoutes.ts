@@ -8,6 +8,7 @@ import {
   getTrainerResources
 } from '../controllers/trainerController.js';
 import { signin } from '../controllers/signinController.js';
+import { verifyEmail, resendVerification } from '../controllers/emailVerificationController.js';
 import { getMyResources } from '../controllers/resourceController.js';
 import { requireTrainerAuth, requireTrainerOwnership } from '../middleware/authMiddleware.js';
 
@@ -18,6 +19,8 @@ const router = Router();
  */
 router.post('/signup', signup);
 router.post('/signin', signin);
+router.post('/verify-email', verifyEmail);
+router.post('/resend-verification', resendVerification);
 
 /**
  * Leaderboard
