@@ -42,7 +42,6 @@ describe('Auth Flow E2E Tests', () => {
     localStorage.clear()
     sessionStorage.clear()
     vi.clearAllMocks()
-    vi.stubEnv('VITE_REQUIRE_EMAIL_VERIFICATION', 'false')
     vi.stubGlobal('fetch', vi.fn())
     // Default mock for ResourceBrowser mount
     vi.mocked(fetch).mockResolvedValue({

@@ -46,7 +46,8 @@ Returns server & database status.
   "fullName": "John Trainer",
   "department": "ICT",
   "createdAt": "2026-...",
-  "isVerified": false,
+  "isVerified": true,
+  "isAdmin": false,
   "token": "signed-jwt"
 }
 ```
@@ -67,7 +68,50 @@ Returns server & database status.
 
 **200 Success:** Same shape as signup response, including `token`.
 
-**401 Errors:** `Email or password is incorrect`
+**400/401 Errors:** `Email or password is incorrect`, `This account uses Google sign-in`
+
+---
+
+## Google Sign-In
+
+### `POST /api/trainers/auth/google`
+
+Verifies a Google Identity Services ID token against `GOOGLE_CLIENT_ID` and requires `email_verified: true`.
+
+**Body:** `{ "credential": "<google-id-token>" }`
+
+**200 Success (existing / linked account):** same `AuthResponse` shape as signin, including `token`.
+
+**200 Success (first-time Google user — needs a department):**
+
+```json
+{
+  "requiresProfile": true,
+  "email": "trainer@example.com",
+  "fullName": "Google Name",
+  "googleSignupToken": "<short-lived-10m-token>"
+}
+```
+
+**400/401 Errors:** `Google credential is required`, `Google sign-in failed`
+
+### `POST /api/trainers/auth/google/complete`
+
+**Body:**
+
+```json
+{
+  "googleSignupToken": "<short-lived-token>",
+  "department": "ICT",
+  "fullName": "Optional Updated Name"
+}
+```
+
+**201 Success:** `AuthResponse` with `token`.
+
+**400/409 Errors:** `Invalid or expired Google signup token`, `Department must be one of: ...`, `Account already exists. Please sign in.`
+
+> No email verification step exists: password signup immediately returns a session token; Google accounts are verified by Google.
 
 ---
 

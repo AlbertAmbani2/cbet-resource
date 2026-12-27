@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import type { TrainerDepartment } from '@shared/types'
 
 export type AuthMode = 'signup' | 'signin'
 
@@ -19,6 +20,11 @@ export interface TrainerData {
   isAdmin?: boolean
 }
 
+export interface GoogleProfileState {
+  email: string
+  fullName: string
+}
+
 export interface AuthContextType {
   isInitialized: boolean
   isOpen: boolean
@@ -30,6 +36,7 @@ export interface AuthContextType {
   success: boolean
   isExistingUser: boolean
   trainerData: TrainerData | null
+  googleProfile: GoogleProfileState | null
   openSignup: (source?: string) => void
   openSignin: () => void
   closeAuth: () => void
@@ -38,6 +45,8 @@ export interface AuthContextType {
   prevStep: () => void
   updateFormData: (field: keyof FormData, value: string) => void
   submitForm: () => Promise<void>
+  signInWithGoogle: (credential: string) => Promise<void>
+  completeGoogleSignup: (department: TrainerDepartment, fullName?: string) => Promise<void>
   clearError: () => void
   setSignupError: (message: string) => void
   logout: () => void

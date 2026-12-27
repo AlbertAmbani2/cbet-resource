@@ -3,8 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { query } from '../db.js';
 import { hashPassword, validatePasswordStrength } from '../passwordHelper.js';
 import { formatResourceResponse, type ResourceRow } from './resourceController.js';
-import { createVerificationToken } from '../services/verificationToken.js';
-import { sendVerificationEmail } from '../config/mailer.js';
+import { signAuthToken } from '../config/auth.js';
 import {
   TrainerSignupRequest,
   TrainerProfileUpdate,
@@ -102,29 +101,28 @@ export async function signup(req: Request, res: Response): Promise<void> {
     // Hash password
     const hashedPassword = await hashPassword(password);
 
-   // Generate UUID for trainer
+    // Generate UUID for trainer
     const trainerId = uuidv4();
 
-    // Generate verification token (raw goes in email, only hash is stored)
-    const { rawToken, tokenHash, expiresAt } = createVerificationToken();
-
-    // Insert trainer as unverified; account activates after email confirmation
+    // Insert trainer and issue an immediate session (no verification step)
     const result = await query(
-      `INSERT INTO trainers (id, email, password, full_name, department, created_at, is_verified,
-                             verification_token_hash, verification_token_expires_at, verification_sent_at)
-       VALUES ($1, $2, $3, $4, $5, NOW(), false, $6, $7, NOW())
+      `INSERT INTO trainers (id, email, password, full_name, department, created_at, is_verified)
+       VALUES ($1, $2, $3, $4, $5, NOW(), true)
        RETURNING id, email, full_name, department, created_at, is_verified, is_admin`,
-      [trainerId, email.toLowerCase(), hashedPassword, fullName, department, tokenHash, expiresAt]
+      [trainerId, email.toLowerCase(), hashedPassword, fullName, department]
     );
 
     const trainer = result.rows[0];
 
-    await sendVerificationEmail(trainer.email, rawToken);
-
     res.status(201).json({
-      requiresEmailVerification: true,
+      id: trainer.id,
       email: trainer.email,
-      message: 'Verification email sent. Please check your inbox.'
+      fullName: trainer.full_name,
+      department: trainer.department,
+      createdAt: trainer.created_at,
+      isVerified: trainer.is_verified,
+      isAdmin: Boolean(trainer.is_admin),
+      token: signAuthToken({ id: trainer.id, isAdmin: Boolean(trainer.is_admin) })
     });
   } catch (error) {
     console.error('[Controller] Signup error:', error);

@@ -328,6 +328,16 @@ export async function runMigrations(): Promise<void> {
     `);
     console.log('[Migrations] Migration 10 completed');
 
+    // Migration 11: Google OAuth support
+    console.log('[Migrations] Migration 11: Adding Google auth fields...');
+    await query(`
+      ALTER TABLE trainers ALTER COLUMN password DROP NOT NULL;
+      ALTER TABLE trainers ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE;
+      ALTER TABLE trainers ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(20) NOT NULL DEFAULT 'local';
+      CREATE INDEX IF NOT EXISTS idx_trainers_google_sub ON trainers(google_sub);
+    `);
+    console.log('[Migrations] Migration 11 completed');
+
     console.log('[Migrations] All migrations completed successfully');
   } catch (error) {
     console.error('[Migrations] Migration failed:', error);

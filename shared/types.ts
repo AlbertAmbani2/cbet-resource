@@ -51,21 +51,24 @@ export interface AuthResponse extends TrainerResponse {
   token: string;
 }
 
-export interface VerifyEmailRequest {
-  token: string;
+export interface GoogleAuthRequest {
+  credential: string;
 }
 
-export interface ResendVerificationRequest{
+export interface GoogleAuthProfileRequiredResponse {
+  requiresProfile: true;
   email: string;
+  fullName: string;
+  googleSignupToken: string;
 }
 
-export interface SignupVerificationrequiredResponse {
-  requiresEmailVerification: true;
-  email: string;
-  message?: string;
-}
+export type GoogleAuthResponse = AuthResponse | GoogleAuthProfileRequiredResponse;
 
-export type SignupResponse = AuthResponse | SignupVerificationrequiredResponse;
+export interface GoogleAuthCompleteRequest {
+  googleSignupToken: string;
+  department: TrainerDepartment;
+  fullName?: string;
+}
 
 export interface TrainerProfileUpdate {
   fullName?: string;

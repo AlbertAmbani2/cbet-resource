@@ -85,15 +85,19 @@ server/
 │   ├── routes/              # Express route handlers (trainer, resource, admin, …)
 │   ├── controllers/         # Request handlers
 │   ├── middleware/          # JWT bearer auth + admin role guard
-│   ├── config/              # Upload limits, JWT signing, M-Pesa Daraja helpers
+│   ├── config/              # Upload limits, JWT signing, Google ID-token verify, M-Pesa Daraja helpers
 │   └── seeds/               # Database seed scripts
-└── .env                     # PORT, DATABASE_URL, FRONTEND_URL, JWT_*, MPESA_*
+└── .env                     # PORT, DATABASE_URL, FRONTEND_URL, JWT_*, GOOGLE_CLIENT_ID, MPESA_*
 ```
 
 ### API Pattern
 
 - RESTful routes under `/api/`
 - Auth via `Authorization: Bearer <jwt>`; the server verifies the token and reloads the trainer from the database on protected routes
+- Unified auth: password signup returns a JWT immediately; Google sign-in verifies a GIS ID token
+  server-side (`GOOGLE_CLIENT_ID`), then links or creates a Google account (`auth_provider = 'google'`,
+  `password IS NULL`, short-lived `googleSignupToken` for department completion). No email verification
+  step, mailer, or verification endpoints exist.
 - Error responses follow `{ "error": "message" }`
 - See [API.md](./API.md) for full reference
 

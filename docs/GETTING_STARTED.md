@@ -32,10 +32,13 @@ NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
 JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRES_IN=7d
+GOOGLE_CLIENT_ID=your-google-oauth-web-client-id
 ```
 
 > **Note:** `JWT_SECRET` must be set to a long random value in production. The server throws on
-> startup if it is missing when `NODE_ENV=production`.
+> startup if it is missing when `NODE_ENV=production`. `GOOGLE_CLIENT_ID` is required for one-tap
+> Google sign-in (create an OAuth 2.0 Web Client ID in Google Cloud Console with authorized origins
+> `http://localhost:5173` and your hosted frontend URL).
 
 > **Note:** The default `DATABASE_URL` connects to a local PostgreSQL instance.  
 > To switch back to a remote provider (e.g. Neon), set `PGSSLMODE=require` in the environment — this enables SSL and sets `rejectUnauthorized: false`.
@@ -46,7 +49,7 @@ A root `.env` already exists:
 
 ```env
 VITE_API_URL=http://localhost:3000
-VITE_REQUIRE_EMAIL_VERIFICATION=false
+VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id
 ```
 
 ## Run the App

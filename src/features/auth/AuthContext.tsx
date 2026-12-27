@@ -4,12 +4,25 @@
  * Provides global state for authentication modals
  */
 
-import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import { API_ENDPOINTS, TRAINER_DATA_STORAGE_KEY } from '@shared/constants'
-import type { AuthResponse } from '@shared/types'
+import type {
+  AuthResponse,
+  TrainerDepartment,
+  GoogleAuthCompleteRequest,
+  GoogleAuthProfileRequiredResponse,
+  GoogleAuthRequest,
+  GoogleAuthResponse,
+} from '@shared/types'
 import { api } from '../../lib/api'
 import { clearAuthToken, getAuthToken, setAuthToken } from '../../lib/authToken'
-import { AuthContext, type AuthMode, type FormData, type TrainerData } from './authContextDefinition'
+import {
+  AuthContext,
+  type AuthMode,
+  type FormData,
+  type GoogleProfileState,
+  type TrainerData,
+} from './authContextDefinition'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -21,6 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [trainerData, setTrainerData] = useState<TrainerData | null>(null)
   const [isInitialized, setIsInitialized] = useState(false)
   const [isExistingUser, setIsExistingUser] = useState(false)
+  const [googleProfile, setGoogleProfile] = useState<GoogleProfileState | null>(null)
+  const googleSignupTokenRef = useRef<string | null>(null)
 
   useEffect(() => {
     const stored = localStorage.getItem(TRAINER_DATA_STORAGE_KEY)
@@ -76,6 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false)
       setError(null)
       setSuccess(false)
+      setGoogleProfile(null)
+      googleSignupTokenRef.current = null
       setFormData({
         email: '',
         password: '',
@@ -90,6 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCurrentStep(0)
     setError(null)
     setSuccess(false)
+    setGoogleProfile(null)
+    googleSignupTokenRef.current = null
     setFormData(prev => ({
       ...prev,
       password: '',
@@ -132,6 +151,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCurrentStep(0)
     setSuccess(false)
     setError(null)
+    setGoogleProfile(null)
+    googleSignupTokenRef.current = null
   }, [])
 
   const updateTrainerData = useCallback((updatedTrainer: TrainerData) => {
@@ -144,6 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthToken(token)
     setTrainerData(trainer)
     localStorage.setItem(TRAINER_DATA_STORAGE_KEY, JSON.stringify(trainer))
+    setGoogleProfile(null)
+    googleSignupTokenRef.current = null
     setSuccess(true)
   }, [])
 
@@ -153,17 +176,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsExistingUser(false)
       setIsLoading(true)
 
-      const data = mode === 'signup'
-        ? await api.post<AuthResponse>(API_ENDPOINTS.SIGNUP, {
+      const endpoint = mode === 'signup' ? API_ENDPOINTS.SIGNUP : API_ENDPOINTS.SIGNIN
+      const body = mode === 'signup'
+        ? {
             email: formData.email,
             password: formData.password,
             fullName: formData.fullName,
             department: formData.department,
-          })
-        : await api.post<AuthResponse>(API_ENDPOINTS.SIGNIN, {
+          }
+        : {
             email: formData.email,
             password: formData.password,
-          })
+          }
+
+      const data = await api.post<AuthResponse>(endpoint, body)
 
       console.log(`[Trainer ${mode}] Success:`, { id: data.id, email: data.email })
       persistAuth(data)
@@ -182,6 +208,74 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [formData, mode, closeAuth, persistAuth])
 
+  const signInWithGoogle = useCallback(async (credential: string) => {
+    try {
+      setError(null)
+      setIsExistingUser(false)
+      setIsLoading(true)
+
+      const data = await api.post<GoogleAuthResponse>(API_ENDPOINTS.GOOGLE_AUTH, {
+        credential,
+      } satisfies GoogleAuthRequest)
+
+      if ('requiresProfile' in data) {
+        const pending = data as GoogleAuthProfileRequiredResponse
+        googleSignupTokenRef.current = pending.googleSignupToken
+        setGoogleProfile({ email: pending.email, fullName: pending.fullName })
+        setMode('signup')
+        setIsOpen(true)
+        setFormData(prev => ({ ...prev, email: pending.email, fullName: pending.fullName }))
+        return
+      }
+
+      console.log('[Trainer google] Success:', { id: data.id, email: data.email })
+      persistAuth(data)
+      setTimeout(() => {
+        closeAuth()
+        setSuccess(false)
+      }, 2000)
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Google sign-in failed'
+      console.error('[Trainer google] Error:', errorMessage)
+      setError(errorMessage)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [closeAuth, persistAuth])
+
+  const completeGoogleSignup = useCallback(async (department: TrainerDepartment, fullName?: string) => {
+    const token = googleSignupTokenRef.current
+    if (!token) {
+      setError('Google sign-in session expired. Please continue with Google again.')
+      setGoogleProfile(null)
+      return
+    }
+
+    try {
+      setError(null)
+      setIsLoading(true)
+
+      const data = await api.post<AuthResponse>(API_ENDPOINTS.GOOGLE_AUTH_COMPLETE, {
+        googleSignupToken: token,
+        department,
+        fullName,
+      } satisfies GoogleAuthCompleteRequest)
+
+      console.log('[Trainer google] Signup complete:', { id: data.id, email: data.email })
+      persistAuth(data)
+      setTimeout(() => {
+        closeAuth()
+        setSuccess(false)
+      }, 2000)
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to complete Google signup'
+      console.error('[Trainer google] Complete error:', errorMessage)
+      setError(errorMessage)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [closeAuth, persistAuth])
+
   return (
     <AuthContext.Provider
       value={{
@@ -195,6 +289,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         success,
         isExistingUser,
         trainerData,
+        googleProfile,
         openSignup,
         openSignin,
         closeAuth,
@@ -203,6 +298,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         prevStep,
         updateFormData,
         submitForm,
+        signInWithGoogle,
+        completeGoogleSignup,
         clearError,
         setSignupError,
         logout,

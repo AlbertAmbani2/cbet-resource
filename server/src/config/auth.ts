@@ -43,6 +43,39 @@ export function verifyAuthToken(token: string): AuthTokenClaims | null {
   }
 }
 
+export interface GoogleSignupClaims {
+  sub: string;
+  email: string;
+  name: string;
+}
+
+export function signGoogleSignupToken(identity: GoogleSignupClaims): string {
+  return jwt.sign(
+    { sub: identity.sub, email: identity.email, name: identity.name, purpose: 'google-signup' },
+    secret,
+    { expiresIn: '10m', issuer, audience }
+  );
+}
+
+export function verifyGoogleSignupToken(token: string): GoogleSignupClaims | null {
+  try {
+    const payload = jwt.verify(token, secret, { issuer, audience }) as JwtPayload
+    if (
+      payload.purpose !== 'google-signup' ||
+      !payload.sub ||
+      typeof payload.sub !== 'string' ||
+      typeof payload.email !== 'string' ||
+      typeof payload.name !== 'string'
+    ) {
+      return null
+    }
+
+    return { sub: payload.sub, email: payload.email, name: payload.name }
+  } catch {
+    return null
+  }
+}
+
 export function getBearerToken(header?: string): string | null {
   if (!header) {
     return null

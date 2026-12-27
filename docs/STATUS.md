@@ -1,6 +1,6 @@
 # Implementation Status
 
-> Last updated: **2026-12-04** · In progress: durable hosting prep (Supabase Storage uploads/downloads + Render/Supabase deployment)
+> Last updated: **2026-12-27** · Unified Google-first auth (no email verification) wired; Google OAuth Web Client ID required to activate live button
 
 ## Stage Summary
 
@@ -24,7 +24,7 @@ Subscription Plans                                                              
 
 | Area | Frontend | Backend | Notes |
 | --- | --- | --- | --- |
-| Signup / Signin | `AuthContext.tsx`, `SignInPage.tsx` | `POST /api/trainers/signup`, `/signin` | Session persisted in `localStorage` (`cbet_auth_token`, `trainerData`) |
+| Unified signup / signin + Google | `AuthForm.tsx`, `GoogleSignInButton.tsx`, `AuthContext.tsx`, `SignInPage.tsx`, `TrainerSignupModal.tsx` | `POST /api/trainers/signup`, `/signin`, `/auth/google`, `/auth/google/complete` | Instant session on password signup, no email verification; Google ID-token login with department completion for first-time users; session in `localStorage` (`cbet_auth_token`, `trainerData`) |
 | Trainer profile (me) | `DashboardPage.tsx` | `GET /api/trainers/me/profile` | Guarded by `requireTrainerAuth` |
 | Trainer profile (public) | `TrainerProfilePage.tsx` | `GET /api/trainers/:id` | + `GET /:id/resources` |
 | Profile update | `ProfileUpdateForm.tsx` | `PUT /api/trainers/:id` | `requireTrainerOwnership` |
@@ -76,10 +76,14 @@ Subscription Plans                                                              
 ---
 - Set backend env vars on Render: `DATABASE_URL`, `PGSSLMODE=require`, `FRONTEND_URL`,
   `JWT_SECRET`, `JWT_EXPIRES_IN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
-  `SUPABASE_STORAGE_BUCKET`, and M-Pesa vars as needed.
+  `SUPABASE_STORAGE_BUCKET`, `GOOGLE_CLIENT_ID`, and M-Pesa vars as needed.
+  `SUPABASE_SERVICE_ROLE_KEY` must be a real service-role secret, never a publishable/anon key.
+- Create a Google OAuth 2.0 Web Client ID with authorized origins `http://localhost:5173`
+  and `https://tvet-resource.onrender.com`; set it in both `GOOGLE_CLIENT_ID` (backend) and
+  `VITE_GOOGLE_CLIENT_ID` (frontend).
 - Create private Supabase `materials` bucket.
 - Deploy backend and confirm `GET /health` returns `status: ok`, `database: ready`.
-- Set frontend `VITE_API_URL=https://<backend>.onrender.com` and redeploy static site.
+- Set frontend `VITE_API_URL=https://<backend>.onrender.com` and `VITE_GOOGLE_CLIENT_ID`, then redeploy static site.
 - Back up legacy rows, then run `cd server; yarn migrate:storage`.
 - Confirm no new uploads land in `server/uploads` and downloads redirect to signed URLs.
 

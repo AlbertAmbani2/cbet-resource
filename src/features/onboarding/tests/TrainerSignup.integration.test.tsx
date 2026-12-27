@@ -35,7 +35,6 @@ describe('Trainer Signup Integration', () => {
     window.location.hash = ''
     vi.restoreAllMocks()
     vi.useRealTimers()
-    vi.stubEnv('VITE_REQUIRE_EMAIL_VERIFICATION', 'false')
     vi.stubGlobal('fetch', vi.fn())
     // Default mock for ResourceBrowser mount fetch
     vi.mocked(fetch).mockResolvedValue({

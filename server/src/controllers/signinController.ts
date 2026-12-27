@@ -47,12 +47,12 @@ export async function signin(req: Request, res: Response): Promise<void> {
       return
     }
 
-    // Check if verified (for future use)
-    // if (!trainer.is_verified) {
-    //   const error: ApiError = { error: 'Please verify your email first' }
-    //   res.status(403).json(error)
-    //   return
-    // }
+    // Google-only accounts have no password
+    if (!trainer.password) {
+      const error: ApiError = { error: 'This account uses Google sign-in' }
+      res.status(400).json(error)
+      return
+    }
 
     // Success: Return trainer data (no password)
     res.status(200).json({

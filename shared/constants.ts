@@ -19,8 +19,8 @@ export const API_ENDPOINTS = {
   // Authentication
   SIGNUP: '/api/trainers/signup',
   SIGNIN: '/api/trainers/signin',
-  VERIFY_EMAIL:'/api/trainers/verify-email',
-  RESEND_VERIFICATION: '/api/trainers/resend-verification',
+  GOOGLE_AUTH: '/api/trainers/auth/google',
+  GOOGLE_AUTH_COMPLETE: '/api/trainers/auth/google/complete',
 
   // Trainer Profile
   TRAINER_PROFILE: (trainerId: string) => `/api/trainers/${trainerId}`,
@@ -180,6 +180,4 @@ export const SUCCESS_MESSAGES = {
   PROFILE_UPDATED: 'Profile updated successfully!',
   RESOURCE_UPLOADED: 'Resource uploaded successfully!',
   RESOURCE_DELETED: 'Resource deleted successfully!',
-  VERIFICATION_EMAIL_SENT: 'Verification email sent. Please check your inbox.',
-  EMAIL_VERIFIED: 'Email verified successfully!'
 } as const;
