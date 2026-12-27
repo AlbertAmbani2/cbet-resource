@@ -89,7 +89,7 @@ export default function MyResourcesPage() {
       <PageHeader
         eyebrow="My resources"
         title="Your resource library"
-        description="Track every upload, review moderation decisions, and keep sharing with the CBET community."
+        description="Track every upload, review moderation decisions, and keep sharing with the TVET community."
         actions={
           <Link to="/dashboard/upload">
             <Button leadingIcon={<UploadCloud size={15} />}>Upload resource</Button>

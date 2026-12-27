@@ -38,7 +38,7 @@ export default function Header() {
       <div className="container">
         <div className="header-content">
           <Link to="/" className="logo" onClick={handleLogoClick}>
-            <img src="/images/CBET.png" alt="CBET" className="logo-img" />
+            <img src="/images/CBET.png" alt="TVET" className="logo-img" />
           </Link>
 
           <button

@@ -50,7 +50,7 @@ export function SignInPage() {
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-400">
-          CBET Resource Platform — Trainer access
+          TVET Resource Platform — Trainer access
         </p>
       </div>
     </div>

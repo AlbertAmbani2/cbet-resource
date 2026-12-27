@@ -117,7 +117,7 @@ export default function ResourceBrowser() {
         {/* Header */}
         <div className="browser-header">
           <span className="section-kicker">Browse & Download</span>
-          <h2 className="section-title">Find Verified CBET Resources</h2>
+          <h2 className="section-title">Find Verified TVET Resources</h2>
           <p className="section-subtitle">
             Access {pagination?.total || 0}+ quality learning materials verified by educators. Download PDFs and use offline.
           </p>

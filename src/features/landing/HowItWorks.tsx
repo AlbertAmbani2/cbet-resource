@@ -9,7 +9,7 @@ export default function HowItWorks() {
           <span className="section-kicker">How It Works</span>
           <h2 className="section-title">Browse & Download in Minutes</h2>
           <p className="section-subtitle">
-            No account needed. Find CBET-aligned resources by department, preview details, and download.
+            No account needed. Find TVET-aligned resources by department, preview details, and download.
           </p>
         </div>
 
@@ -26,7 +26,7 @@ export default function HowItWorks() {
                 <span className="step-number">1</span>
                 <div>
                   <h4>Browse Resources</h4>
-                  <p>Explore CBET-aligned materials by department — no account needed.</p>
+                  <p>Explore TVET-aligned materials by department — no account needed.</p>
                 </div>
               </li>
               <li>

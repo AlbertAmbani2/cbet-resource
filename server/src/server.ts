@@ -199,7 +199,7 @@ async function initializeDatabase(): Promise<void> {
  */
 function start(): void {
   app.listen(PORT, () => {
-    console.log(`[Server] CBET Backend running on http://localhost:${PORT}`);
+    console.log(`[Server] TVET Backend running on http://localhost:${PORT}`);
     console.log(`[Server] Environment: ${NODE_ENV}`);
     console.log(`[Server] Health check: GET http://localhost:${PORT}/health`);
     console.log(`[Server] Signup endpoint: POST http://localhost:${PORT}/api/trainers/signup`);

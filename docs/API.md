@@ -176,7 +176,10 @@ Alias for the approved-resource list above.
 
 **Headers:** `Authorization: Bearer <jwt>`, `Content-Type: multipart/form-data`
 
-**Fields:** `title`, `department`, `resourceType`, `description`, `cbetUnits`, `file`
+**Fields:** `title`, `department`, `resourceType`, `description`, `tvetUnits`, `file`
+
+`tvetUnits` maps to the legacy `cbet_units` database column; uploads with the old `cbetUnits`
+field name are still accepted, and responses expose `tvetUnits`.
 
 Accepts PDF, DOC, DOCX, PPT, and PPTX files up to 10 MB. Creates the resource with
 `status: "pending_review"` and increments the trainer's `total_uploads`.

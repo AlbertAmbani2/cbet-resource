@@ -1,7 +1,7 @@
 {
-  "name": "cbet-backend",
+  "name": "tvet-backend",
   "version": "1.0.0",
-  "description": "CBET Resource - Backend API",
+  "description": "TVET Resource - Backend API",
   "license": "MIT",
   "type": "module",
   "scripts": {

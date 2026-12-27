@@ -73,7 +73,7 @@ export function formatResourceResponse(row: ResourceRow): Resource {
     department: row.department,
     resourceType: row.resource_type,
     description: row.description ?? undefined,
-    cbetUnits: row.cbet_units ?? undefined,
+    tvetUnits: row.cbet_units ?? undefined,
     fileUrl: row.file_url,
     status: row.status,
     uploadedAt: row.uploaded_at,
@@ -117,7 +117,7 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
   const department = body.department as TrainerDepartment;
   const resourceType = body.resourceType as ResourceType;
   const description = body.description?.trim() || null;
-  const cbetUnits = body.cbetUnits?.trim() || null;
+  const tvetUnits = body.tvetUnits?.trim() || body.cbetUnits?.trim() || null;
 
   if (title.length < 3 || title.length > 120) {
     res.status(400).json({ error: 'Title must be between 3 and 120 characters' });
@@ -169,7 +169,7 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
         department,
         resourceType,
         description,
-        cbetUnits,
+        tvetUnits,
         objectPath,
       ]
     );

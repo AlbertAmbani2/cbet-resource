@@ -63,7 +63,7 @@ export interface Resource {
   department: TrainerDepartment;
   resourceType: ResourceType;
   description?: string;
-  cbetUnits?: string;
+  tvetUnits?: string;
   fileUrl: string;
   status: ResourceStatus;
   uploadedAt: string;
@@ -84,7 +84,7 @@ export interface ResourceUploadRequest {
   department: TrainerDepartment;
   resourceType: ResourceType;
   description?: string;
-  cbetUnits?: string;
+  tvetUnits?: string;
   trainerId?: string;
   file?: unknown; // File handling deferred to Phase 2 with multer setup
 }

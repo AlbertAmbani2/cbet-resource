@@ -32,7 +32,7 @@ export default function Hero() {
               Empowering Kenyan Educators
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-hero font-bold tracking-tighter text-slate-900 leading-display mb-4">
-              Share, Discover & Download <span className="text-emerald-600">CBET Resources</span>
+              Share, Discover & Download <span className="text-emerald-600">TVET Resources</span>
             </h1>
             <p className="text-slate-600 text-base md:text-lg max-w-xl mb-8 leading-relaxed">
               Kenya's largest free library of verified lesson plans, notes, and assessments —

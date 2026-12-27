@@ -119,8 +119,8 @@ export async function initiateMaterialPayment(req: Request, res: Response): Prom
       stkResult = await initiateStkPush(
         resource.price_kes,
         msisdn,
-        `CBET-${resourceId.slice(0, 7)}`,
-        'CBET material'
+        `TVET-${resourceId.slice(0, 7)}`,
+        'TVET material'
       );
     } catch (providerError) {
       await query(

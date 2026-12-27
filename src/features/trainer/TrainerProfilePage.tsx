@@ -271,7 +271,7 @@ export default function TrainerProfilePage() {
               <CardContent>
                 <p className="text-sm font-semibold text-slate-900">Share knowledge</p>
                 <p className="mt-1 text-xs text-slate-600">
-                  Are you a CBET trainer? Publish your own resources and reach educators across the country.
+                  Are you a TVET trainer? Publish your own resources and reach educators across the country.
                 </p>
                 <Link
                   to="/dashboard/upload"

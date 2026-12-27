@@ -7,7 +7,7 @@ export type Resource = {
   description: string
   department: string
   resourceType: 'lesson_plan' | 'notes' | 'scheme_of_work' | 'assessment' | 'activity_guide'
-  cbetUnits: string[]
+  tvetUnits: string[]
   trainerName: string
   trainerId: string
   downloadCount: number
@@ -189,7 +189,7 @@ export const mockResources: Resource[] = [
     description: 'Complete lesson plan covering HTML tags, CSS styling, and responsive design for Unit 301. Includes objectives, activities, and assessment.',
     department: 'Information & Communication Technology',
     resourceType: 'lesson_plan',
-    cbetUnits: ['Unit 301', 'Unit 302'],
+    tvetUnits: ['Unit 301', 'Unit 302'],
     trainerName: 'Albert Kiprotich',
     trainerId: 'trainer_1',
     downloadCount: 45,
@@ -204,7 +204,7 @@ export const mockResources: Resource[] = [
     description: 'Comprehensive notes on OSI model, TCP/IP protocols, and practical networking exercises. Includes detailed diagrams and examples.',
     department: 'Information & Communication Technology',
     resourceType: 'notes',
-    cbetUnits: ['Unit 305'],
+    tvetUnits: ['Unit 305'],
     trainerName: 'Albert Kiprotich',
     trainerId: 'trainer_1',
     downloadCount: 32,
@@ -219,7 +219,7 @@ export const mockResources: Resource[] = [
     description: 'Full term scheme of work for database design and SQL. Includes unit allocations, learning outcomes, and assessment schedule.',
     department: 'Information & Communication Technology',
     resourceType: 'scheme_of_work',
-    cbetUnits: ['Unit 307', 'Unit 308'],
+    tvetUnits: ['Unit 307', 'Unit 308'],
     trainerName: 'Albert Kiprotich',
     trainerId: 'trainer_1',
     downloadCount: 28,
@@ -234,7 +234,7 @@ export const mockResources: Resource[] = [
     description: 'Comprehensive quiz covering HTML, CSS, JavaScript, and web design principles. 40 questions with answer key.',
     department: 'Information & Communication Technology',
     resourceType: 'assessment',
-    cbetUnits: ['Unit 301', 'Unit 303', 'Unit 304'],
+    tvetUnits: ['Unit 301', 'Unit 303', 'Unit 304'],
     trainerName: 'Albert Kiprotich',
     trainerId: 'trainer_1',
     downloadCount: 37,
@@ -251,7 +251,7 @@ export const mockResources: Resource[] = [
     description: 'Teaching materials for analyzing balance sheets, income statements, and cash flow statements. Includes real examples from Kenyan companies.',
     department: 'Business & Entrepreneurship',
     resourceType: 'lesson_plan',
-    cbetUnits: ['Unit 201', 'Unit 202'],
+    tvetUnits: ['Unit 201', 'Unit 202'],
     trainerName: 'Jane Wanjiru',
     trainerId: 'trainer_2',
     downloadCount: 38,
@@ -266,7 +266,7 @@ export const mockResources: Resource[] = [
     description: 'Detailed study notes on developing business plans, market research, and startup mechanics. Practical examples included.',
     department: 'Business & Entrepreneurship',
     resourceType: 'notes',
-    cbetUnits: ['Unit 203'],
+    tvetUnits: ['Unit 203'],
     trainerName: 'Jane Wanjiru',
     trainerId: 'trainer_2',
     downloadCount: 25,
@@ -281,7 +281,7 @@ export const mockResources: Resource[] = [
     description: 'Quiz and practical assessment for evaluating student understanding of business planning, organization, and management concepts.',
     department: 'Business & Entrepreneurship',
     resourceType: 'assessment',
-    cbetUnits: ['Unit 205'],
+    tvetUnits: ['Unit 205'],
     trainerName: 'Jane Wanjiru',
     trainerId: 'trainer_2',
     downloadCount: 35,
@@ -298,7 +298,7 @@ export const mockResources: Resource[] = [
     description: 'Comprehensive notes with detailed diagrams on engine components, combustion process, and troubleshooting common issues.',
     department: 'Automotive Technology',
     resourceType: 'notes',
-    cbetUnits: ['Unit 101', 'Unit 102'],
+    tvetUnits: ['Unit 101', 'Unit 102'],
     trainerName: 'Moses Kipchoge',
     trainerId: 'trainer_3',
     downloadCount: 67,
@@ -313,7 +313,7 @@ export const mockResources: Resource[] = [
     description: 'Lesson plan for teaching engine diagnostics, troubleshooting, and repair procedures. Includes practical activities.',
     department: 'Automotive Technology',
     resourceType: 'lesson_plan',
-    cbetUnits: ['Unit 103'],
+    tvetUnits: ['Unit 103'],
     trainerName: 'Moses Kipchoge',
     trainerId: 'trainer_3',
     downloadCount: 45,
@@ -330,7 +330,7 @@ export const mockResources: Resource[] = [
     description: 'Complete lesson plan for front office management, customer service, and hotel operations.',
     department: 'Hospitality & Tourism',
     resourceType: 'lesson_plan',
-    cbetUnits: ['Unit 401'],
+    tvetUnits: ['Unit 401'],
     trainerName: 'Sarah Mwangi',
     trainerId: 'trainer_4',
     downloadCount: 25,
@@ -347,7 +347,7 @@ export const mockResources: Resource[] = [
     description: 'Introduction to CAD software, drawing tools, and architectural design principles.',
     department: 'Construction & Civil Engineering',
     resourceType: 'lesson_plan',
-    cbetUnits: ['Unit 501'],
+    tvetUnits: ['Unit 501'],
     trainerName: 'David Ochieng',
     trainerId: 'trainer_5',
     downloadCount: 38,
@@ -374,7 +374,7 @@ export const searchResources = (query: string): Resource[] => {
     r.title.toLowerCase().includes(q) ||
     r.description.toLowerCase().includes(q) ||
     r.trainerName.toLowerCase().includes(q) ||
-    r.cbetUnits.some(u => u.toLowerCase().includes(q))
+    r.tvetUnits.some(u => u.toLowerCase().includes(q))
   )
 }
 

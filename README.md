@@ -1,6 +1,6 @@
-# cbet-resource
+# tvet-resource
 
-A full-stack CBET (Competency-Based Education & Training) digital marketplace. Trainers upload educational resources, admins review and publish them, learners browse and download for free.
+A full-stack TVET (Technical and Vocational Education and Training) digital marketplace. Trainers upload educational resources, admins review and publish them, learners browse and download for free.
 
 ## Quick Start
 

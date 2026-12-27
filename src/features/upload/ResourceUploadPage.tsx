@@ -23,7 +23,7 @@ interface FormState {
   department: string
   resourceType: string
   description: string
-  cbetUnits: string
+  tvetUnits: string
 }
 
 export default function ResourceUploadPage() {
@@ -34,7 +34,7 @@ export default function ResourceUploadPage() {
     department: '',
     resourceType: '',
     description: '',
-    cbetUnits: '',
+    tvetUnits: '',
   })
   const [file, setFile] = useState<File | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -74,8 +74,8 @@ export default function ResourceUploadPage() {
       formData.append('department', form.department)
       formData.append('resourceType', form.resourceType)
       formData.append('description', form.description.trim())
-      if (form.cbetUnits.trim()) {
-        formData.append('cbetUnits', form.cbetUnits.trim())
+      if (form.tvetUnits.trim()) {
+        formData.append('tvetUnits', form.tvetUnits.trim())
       }
       if (file) {
         formData.append('file', file)
@@ -83,7 +83,7 @@ export default function ResourceUploadPage() {
 
       await api.upload<Resource>(API_ENDPOINTS.RESOURCE_UPLOAD, formData)
       setSuccess(true)
-      setForm({ title: '', department: '', resourceType: '', description: '', cbetUnits: '' })
+      setForm({ title: '', department: '', resourceType: '', description: '', tvetUnits: '' })
       setFile(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
     } catch (err) {
@@ -138,7 +138,7 @@ export default function ResourceUploadPage() {
       <PageHeader
         eyebrow="Upload"
         title="Upload a resource"
-        description="Share your CBET teaching materials with other educators. Submissions are reviewed before publishing."
+        description="Share your TVET teaching materials with other educators. Submissions are reviewed before publishing."
         className="mb-6"
       />
 
@@ -235,14 +235,14 @@ export default function ResourceUploadPage() {
             </div>
 
             <div>
-              <label htmlFor="cbetUnits" className="block text-sm font-medium text-slate-700 mb-1.5">
-                CBET Units <span className="text-slate-400 font-normal">(optional)</span>
+              <label htmlFor="tvetUnits" className="block text-sm font-medium text-slate-700 mb-1.5">
+                TVET Units <span className="text-slate-400 font-normal">(optional)</span>
               </label>
               <input
-                id="cbetUnits"
+                id="tvetUnits"
                 type="text"
-                value={form.cbetUnits}
-                onChange={e => updateField('cbetUnits', e.target.value)}
+                value={form.tvetUnits}
+                onChange={e => updateField('tvetUnits', e.target.value)}
                 placeholder="e.g. Unit 301, Unit 302"
                 className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
               />

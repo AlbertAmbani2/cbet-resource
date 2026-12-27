@@ -43,10 +43,10 @@ export default function ResourceCard({ resource, onDownload }: ResourceCardProps
         <h3 className="card-title">{resource.title}</h3>
       </Link>
 
-      {resource.cbetUnits && (
-        <div className="cbet-units">
+      {resource.tvetUnits && (
+        <div className="tvet-units">
           <Award size={14} />
-          <span>{resource.cbetUnits}</span>
+          <span>{resource.tvetUnits}</span>
         </div>
       )}
 

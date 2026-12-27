@@ -15,8 +15,8 @@ export default function FAQ() {
   const faqs: FAQItem[] = [
     {
       id: 0,
-      question: 'What is cbet-resource?',
-      answer: 'cbet-resource is a digital platform for Kenyan TVET (Technical and Vocational Education and Training) Trainers to upload CBET-aligned materials. Admin reviews every submission before it is published for everyone to browse.'
+      question: 'What is tvet-resource?',
+      answer: 'tvet-resource is a digital platform for Kenyan TVET (Technical and Vocational Education and Training) Trainers to upload TVET-aligned materials. Admin reviews every submission before it is published for everyone to browse.'
     },
     {
       id: 1,
@@ -77,12 +77,12 @@ export default function FAQ() {
           <div className="stat-card">
             <h3>Trainers</h3>
             <div className="stat-number">1000+</div>
-            <p>Share Resources on cbet-resource</p>
+            <p>Share Resources on tvet-resource</p>
           </div>
           <div className="stat-card featured">
             <h3>Resources</h3>
             <div className="stat-number">10k+</div>
-            <p>CBET-Aligned Materials</p>
+            <p>TVET-Aligned Materials</p>
           </div>
           <div className="stat-card">
             <h3>Access</h3>

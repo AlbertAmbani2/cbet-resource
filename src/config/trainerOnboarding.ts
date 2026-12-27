@@ -48,7 +48,7 @@ export const TRAINER_ONBOARDING: TrainerOnboardingConfig = {
   },
   signupModal: {
     title: 'Create Your Trainer Account',
-    subtitle: 'Start uploading CBET resources and reach more learners',
+    subtitle: 'Start uploading TVET resources and reach more learners',
     steps: ['Account Details', 'Department Selection', 'Verification'],
     fields: ['Email', 'Password', 'Full Name', 'Department', 'Years Teaching']
   },

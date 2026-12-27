@@ -143,11 +143,11 @@ export default function ResourceDetailPage() {
             </div>
           </div>
 
-          {resource.cbetUnits && (
+          {resource.tvetUnits && (
             <div className="flex items-center gap-2 text-sm text-slate-600 mb-6">
               <Award size={16} className="text-sky-600" />
-              <span className="font-medium">CBET Units:</span>
-              <span>{resource.cbetUnits}</span>
+              <span className="font-medium">TVET Units:</span>
+              <span>{resource.tvetUnits}</span>
             </div>
           )}
 

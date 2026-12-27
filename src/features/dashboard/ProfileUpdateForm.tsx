@@ -137,7 +137,7 @@ export function ProfileUpdateForm({ profile, onSuccess }: ProfileUpdateFormProps
           rows={5}
           maxLength={1000}
           className={inputClass}
-          placeholder="Share your teaching experience, specialities, and the CBET units you cover."
+          placeholder="Share your teaching experience, specialities, and the TVET units you cover."
         />
         <span className="block text-right text-xs text-slate-400">{bio.length}/1000</span>
       </label>
