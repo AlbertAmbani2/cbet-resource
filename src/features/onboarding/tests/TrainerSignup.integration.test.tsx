@@ -2,23 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '../../../App'
 
-vi.mock('../../../components/ui/sparkles', () => ({
-  SparklesCore: () => <div data-testid="sparkles" />,
-}))
-
 // ResourceBrowser makes async fetch calls that trigger act() warnings in signup tests.
 // These tests verify signup behavior, not resource browsing, so we mock it away.
 vi.mock('../../../features/resources/ResourceBrowser', () => ({
   default: () => <div data-testid="resource-browser" />,
 }))
 
-async function renderApp() {
-  const result = render(<App />)
-  // Wait for the lazy SparklesCore to resolve within act scope
-  await waitFor(() => {
-    expect(screen.getByTestId('sparkles')).toBeInTheDocument()
-  })
-  return result
+function renderApp() {
+  return render(<App />)
 }
 
 function openSignupModal() {
@@ -48,13 +39,13 @@ describe('Trainer Signup Integration', () => {
   })
 
   it('opens signup modal from any CTA button', async () => {
-    await renderApp()
+    renderApp()
     const modal = openSignupModal()
     expect(modal).toBeInTheDocument()
   })
 
   it('opens and closes modal from CTA and close button', async () => {
-    await renderApp()
+    renderApp()
     const modal = openSignupModal()
     expect(modal).toBeInTheDocument()
 
@@ -65,7 +56,7 @@ describe('Trainer Signup Integration', () => {
   })
 
   it('closes modal when backdrop is clicked', async () => {
-    const { container } = await renderApp()
+    const { container } = renderApp()
     openSignupModal()
 
     const backdrop = container.querySelector('.trainer-modal-backdrop')
@@ -78,14 +69,14 @@ describe('Trainer Signup Integration', () => {
   })
 
   it('marks the dialog as modal', async () => {
-    await renderApp()
+    renderApp()
     const modal = openSignupModal()
 
     expect(modal).toHaveAttribute('aria-modal', 'true')
   })
 
   it('locks background scroll and restores it when Escape closes the modal', async () => {
-    await renderApp()
+    renderApp()
     openSignupModal()
 
     expect(document.body.style.overflow).toBe('hidden')
@@ -99,7 +90,7 @@ describe('Trainer Signup Integration', () => {
   })
 
   it('moves focus into the dialog and keeps Tab inside it', async () => {
-    await renderApp()
+    renderApp()
     const modal = openSignupModal()
 
     await waitFor(() => {
@@ -112,7 +103,7 @@ describe('Trainer Signup Integration', () => {
   })
 
   it('shows inline validation errors without leaving the current step', async () => {
-    await renderApp()
+    renderApp()
     const modal = openSignupModal()
 
     fireEvent.click(within(modal).getByText('Create Account'))
@@ -139,7 +130,7 @@ describe('Trainer Signup Integration', () => {
       })
     } as Response)
 
-    await renderApp()
+    renderApp()
     const modal = openSignupModal()
 
     fireEvent.change(within(modal).getByLabelText('Email Address'), { target: { value: 'trainer@example.com' } })
@@ -167,7 +158,7 @@ describe('Trainer Signup Integration', () => {
   })
 
   it('resets form after close and reopen', async () => {
-    await renderApp()
+    renderApp()
     vi.useFakeTimers()
     let modal = openSignupModal()
 

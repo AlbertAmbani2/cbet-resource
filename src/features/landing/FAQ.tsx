@@ -1,7 +1,6 @@
 ﻿import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import './FAQ.css'
-import { TRAINER_ONBOARDING } from '../../config/trainerOnboarding'
 
 interface FAQItem {
   id: number
@@ -15,34 +14,20 @@ export default function FAQ() {
   const faqs: FAQItem[] = [
     {
       id: 0,
-      question: 'What is tvet-resource?',
-      answer: 'tvet-resource is a digital platform for Kenyan TVET (Technical and Vocational Education and Training) Trainers to upload TVET-aligned materials. Admin reviews every submission before it is published for everyone to browse.'
+      question: 'Do I need an account to download resources?',
+      answer: 'No. You can browse and download published free resources without signing in. A trainer account is only needed if you want to upload materials.'
     },
     {
       id: 1,
-      question: 'Do I need an account to view resources?',
-      answer: 'No. Anyone can browse published resources without signing in. Trainer accounts are only required to upload materials.'
-    },
-    {
-      id: 2,
-      question: TRAINER_ONBOARDING.faq.question,
-      answer: TRAINER_ONBOARDING.faq.answer
-    },
-    {
-      id: 3,
-      question: 'Is my payment information secure?',
-      answer: 'Yes, we use bank-level encryption and advanced security protocols. We support M-Pesa Express (STK Push) for Kenyan users and traditional card payments, all protected with enterprise-grade security.'
+      question: 'How do trainers share resources?',
+      answer: 'Create a trainer account, choose your department, and upload lesson plans, notes, or schemes of work. Once approved, they appear in the library for educators and learners to find.'
     }
   ]
 
   return (
     <section id="faq" className="faq">
       <div className="container">
-        <h2 className="section-title">Frequently Asked Questions</h2>
-
-        <div className="faq-nav">
-          <button className="nav-btn">FAQ</button>
-        </div>
+        <h2 className="faq-heading">Common Questions</h2>
 
         <div className="faq-container">
           {faqs.map((faq) => (
@@ -51,12 +36,14 @@ export default function FAQ() {
               className={`faq-item ${openId === faq.id ? 'active' : ''}`}
             >
               <button
+                type="button"
                 className="faq-question"
+                aria-expanded={openId === faq.id}
                 onClick={() => setOpenId(openId === faq.id ? null : faq.id)}
               >
                 <span>{faq.question}</span>
                 <span className="toggle-icon">
-                  {openId === faq.id ? <X size={20} /> : <Plus size={20} />}
+                  {openId === faq.id ? <X size={18} /> : <Plus size={18} />}
                 </span>
               </button>
               {openId === faq.id && (
@@ -66,29 +53,6 @@ export default function FAQ() {
               )}
             </div>
           ))}
-        </div>
-
-        <div className="stats-grid">
-          <div className="stat-card">
-            <h3>Security</h3>
-            <div className="stat-number">100%</div>
-            <p>Encrypted & Verified</p>
-          </div>
-          <div className="stat-card">
-            <h3>Trainers</h3>
-            <div className="stat-number">1000+</div>
-            <p>Share Resources on tvet-resource</p>
-          </div>
-          <div className="stat-card featured">
-            <h3>Resources</h3>
-            <div className="stat-number">10k+</div>
-            <p>TVET-Aligned Materials</p>
-          </div>
-          <div className="stat-card">
-            <h3>Access</h3>
-            <div className="stat-number">Open</div>
-            <p>Browse Without Sign-In</p>
-          </div>
         </div>
       </div>
     </section>

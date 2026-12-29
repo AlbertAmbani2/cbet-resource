@@ -1,0 +1,33 @@
+.trust-strip {
+  background: #f8fafc;
+  padding: 20px 20px 0;
+}
+
+.trust-strip-list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 16px 24px;
+  max-width: 1200px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 32px;
+}
+
+.trust-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: #334155;
+}
+
+.trust-strip-item svg {
+  color: #0aa26d;
+  flex-shrink: 0;
+}

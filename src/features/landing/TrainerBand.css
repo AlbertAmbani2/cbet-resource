@@ -1,0 +1,93 @@
+.trainer-band {
+  padding: 20px 20px 56px;
+  background: #f8fafc;
+  scroll-margin-top: 84px;
+}
+
+.trainer-band .container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.trainer-band-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 32px 36px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.trainer-band-copy {
+  max-width: 680px;
+}
+
+.trainer-band-kicker {
+  display: inline-block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #059669;
+  margin-bottom: 8px;
+}
+
+.trainer-band-title {
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: var(--tracking-heading);
+  margin: 0 0 8px;
+  line-height: var(--lh-heading);
+}
+
+.trainer-band-subtitle {
+  font-size: var(--fs-base);
+  color: #475569;
+  margin: 0;
+  line-height: var(--lh-body);
+}
+
+.trainer-band-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 13px 24px;
+  border: none;
+  border-radius: 10px;
+  background: #0aa26d;
+  color: #ffffff;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.trainer-band-btn:hover {
+  background: #078a5c;
+}
+
+.trainer-band-btn:focus-visible {
+  outline: 3px solid rgba(10, 162, 109, 0.35);
+  outline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .trainer-band-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px;
+  }
+
+  .trainer-band-btn {
+    width: 100%;
+  }
+}

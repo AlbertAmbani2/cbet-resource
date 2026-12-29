@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search, Loader, ChevronDown, AlertTriangle, ChevronLeft, ChevronRight, BookOpen } from 'lucide-react'
+import { Search, Loader, AlertTriangle, ChevronLeft, ChevronRight, BookOpen, X } from 'lucide-react'
 import './ResourceBrowser.css'
 import ResourceCard from './ResourceCard'
-import DepartmentGrid from '../landing/DepartmentGrid'
-import { API_ENDPOINTS, RESOURCE_TYPES } from '@shared/constants'
+import { API_ENDPOINTS, DEPARTMENTS, RESOURCE_TYPES } from '@shared/constants'
 import type { Resource, TrainerDepartment, ResourceType } from '@shared/types'
 import { api } from '../../lib/api'
 
@@ -18,33 +17,21 @@ interface ResourcesResponse {
   }
 }
 
-const DEPARTMENTS: TrainerDepartment[] = [
-  'ICT',
-  'Business',
-  'Automotive',
-  'Hospitality',
-  'Construction',
-  'Health'
-]
-
 export default function ResourceBrowser() {
   const [searchParams, setSearchParams] = useSearchParams()
 
-  // State from URL params
   const [page, setPage] = useState(() => parseInt(searchParams.get('page') || '1'))
   const [department, setDepartment] = useState<TrainerDepartment | ''>(() => (searchParams.get('department') as TrainerDepartment) || '')
   const [resourceType, setResourceType] = useState<ResourceType | ''>(() => (searchParams.get('type') as ResourceType) || '')
   const [search, setSearch] = useState(() => searchParams.get('search') || '')
   const [debouncedSearch, setDebouncedSearch] = useState(search)
-  const [viewMode, setViewMode] = useState<'browse' | 'department'>('browse')
 
-  // Data state
   const [resources, setResources] = useState<Resource[]>([])
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, pages: 1 })
+  const [hasLoaded, setHasLoaded] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search)
@@ -53,7 +40,6 @@ export default function ResourceBrowser() {
     return () => clearTimeout(timer)
   }, [search])
 
-  // Persist filters to URL
   useEffect(() => {
     const params = new URLSearchParams()
     if (page > 1) params.set('page', page.toString())
@@ -63,7 +49,6 @@ export default function ResourceBrowser() {
     setSearchParams(params, { replace: true })
   }, [page, department, resourceType, search, setSearchParams])
 
-  // Fetch resources
   const fetchResources = useCallback(async () => {
     setIsLoading(true)
     setError(null)
@@ -80,6 +65,7 @@ export default function ResourceBrowser() {
       const data = await api.get<ResourcesResponse>(API_ENDPOINTS.RESOURCES, params)
       setResources(data.data)
       setPagination(data.pagination)
+      setHasLoaded(true)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to load resources'
       setError(message)
@@ -100,91 +86,81 @@ export default function ResourceBrowser() {
     setPage(1)
   }, [])
 
+  const handleDepartmentChip = useCallback((dept: TrainerDepartment | '') => {
+    setDepartment(dept)
+    setPage(1)
+  }, [])
+
   const hasActiveFilters = useMemo(
-    () => department || resourceType || search,
+    () => Boolean(department || resourceType || search),
     [department, resourceType, search]
   )
-
-  const handleDeptSelect = (deptName: string) => {
-    setDepartment(deptName as TrainerDepartment)
-    setPage(1)
-    setViewMode('browse')
-  }
 
   return (
     <section id="resources" className="resource-browser">
       <div className="container">
-        {/* Header */}
         <div className="browser-header">
-          <span className="section-kicker">Browse & Download</span>
-          <h2 className="section-title">Find Verified TVET Resources</h2>
-          <p className="section-subtitle">
-            Access {pagination?.total || 0}+ quality learning materials verified by educators. Download PDFs and use offline.
-          </p>
+          <div className="browser-title-row">
+            <h2 className="browser-heading">Browse TVET Resources</h2>
+            {hasLoaded && (
+              <span className="resource-count-pill">
+                {pagination.total} resource{pagination.total === 1 ? '' : 's'}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Department Quick Access */}
-        {viewMode === 'browse' && !department && (
-          <button
-            className="view-all-depts-btn"
-            onClick={() => setViewMode('department')}
-          >
-            Browse by Department
-            <ChevronDown size={16} />
-          </button>
-        )}
-
-        {viewMode === 'department' && (
-          <>
-            <button
-              className="back-btn"
-              onClick={() => setViewMode('browse')}
-            >
-              <ChevronLeft size={16} />
-              Back to Browse
-            </button>
-            <DepartmentGrid onSelectDept={handleDeptSelect} />
-          </>
-        )}
-
-        {/* Search & Filters */}
         <div className="browser-controls">
           <div className="search-bar">
-            <Search size={20} />
+            <Search size={20} aria-hidden="true" />
+            <label htmlFor="resource-search" className="sr-only">Search resources</label>
             <input
-              type="text"
-              placeholder="Search resources, trainers, units..."
+              id="resource-search"
+              type="search"
+              placeholder="Search lesson plans, notes, units, or topics..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="search-input"
             />
+            {search && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
+          <div className="department-chips" role="group" aria-label="Filter by department">
+            <button
+              type="button"
+              className={`dept-chip ${!department ? 'active' : ''}`}
+              aria-pressed={!department}
+              onClick={() => handleDepartmentChip('')}
+            >
+              All
+            </button>
+            {DEPARTMENTS.map(dept => (
+              <button
+                key={dept}
+                type="button"
+                className={`dept-chip ${department === dept ? 'active' : ''}`}
+                aria-pressed={department === dept}
+                onClick={() => handleDepartmentChip(department === dept ? '' : dept)}
+              >
+                {dept}
+              </button>
+            ))}
           </div>
 
           <div className="filters-row">
-            {/* Department Filter */}
             <div className="filter-group">
-              <label>Department</label>
+              <label htmlFor="resource-type-filter">Resource type</label>
               <select
-                value={department}
-                onChange={(e) => {
-                  setDepartment((e.target.value as TrainerDepartment) || '')
-                  setPage(1)
-                }}
-                className="filter-select"
-              >
-                <option value="">All Departments</option>
-                {DEPARTMENTS.map(dept => (
-                  <option key={dept} value={dept}>
-                    {dept}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Resource Type Filter */}
-            <div className="filter-group">
-              <label>Resource Type</label>
-              <select
+                id="resource-type-filter"
                 value={resourceType}
                 onChange={(e) => {
                   setResourceType((e.target.value as ResourceType) || '')
@@ -192,7 +168,7 @@ export default function ResourceBrowser() {
                 }}
                 className="filter-select"
               >
-                <option value="">All Types</option>
+                <option value="">All types</option>
                 {RESOURCE_TYPES.map(type => (
                   <option key={type.value} value={type.value}>
                     {type.label}
@@ -201,19 +177,18 @@ export default function ResourceBrowser() {
               </select>
             </div>
 
-            {/* Clear Filters */}
             {hasActiveFilters && (
               <button
+                type="button"
                 className="clear-filters-btn"
                 onClick={handleClearFilters}
               >
-                Clear Filters
+                Clear filters
               </button>
             )}
           </div>
         </div>
 
-        {/* Loading State */}
         {isLoading && (
           <div className="loading-state">
             <Loader size={32} className="animate-spin" />
@@ -221,27 +196,14 @@ export default function ResourceBrowser() {
           </div>
         )}
 
-        {/* Error State */}
         {error && (
           <div className="error-state">
             <AlertTriangle size={20} />
             <p>{error}</p>
-            <button onClick={() => void fetchResources()}>Try Again</button>
+            <button type="button" onClick={() => void fetchResources()}>Try Again</button>
           </div>
         )}
 
-        {/* Results Summary */}
-        {!isLoading && !error && resources && (
-          <div className="results-summary">
-            <p>
-              {resources.length === 0
-                ? 'No resources found. Try adjusting your filters.'
-                : `Showing ${resources.length} of ${pagination?.total || 0} resource${(pagination?.total || 0) === 1 ? '' : 's'}`}
-            </p>
-          </div>
-        )}
-
-        {/* Results Grid */}
         {!isLoading && !error && resources.length > 0 ? (
           <>
             <div className="resources-grid">
@@ -249,15 +211,14 @@ export default function ResourceBrowser() {
                 <ResourceCard
                   key={resource.id}
                   resource={resource}
-                  onDownload={() => console.log('Downloaded:', resource.id)}
                 />
               ))}
             </div>
 
-            {/* Pagination */}
             {(pagination?.pages || 0) > 1 && (
               <div className="pagination">
                 <button
+                  type="button"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
                 >
@@ -266,6 +227,7 @@ export default function ResourceBrowser() {
                 </button>
                 <span>Page {page} of {pagination?.pages || 1}</span>
                 <button
+                  type="button"
                   onClick={() => setPage(p => Math.min(pagination?.pages || 1, p + 1))}
                   disabled={page === (pagination?.pages || 1)}
                 >
@@ -281,10 +243,12 @@ export default function ResourceBrowser() {
               <BookOpen size={48} />
             </div>
             <h3>No Resources Found</h3>
-            <p>Try adjusting your search or filters to find what you're looking for.</p>
-            <button className="btn-reset" onClick={handleClearFilters}>
-              Clear Filters
-            </button>
+            <p>Try a different search term or clear your filters to see more materials.</p>
+            {hasActiveFilters && (
+              <button type="button" className="btn-reset" onClick={handleClearFilters}>
+                Clear filters
+              </button>
+            )}
           </div>
         )}
       </div>

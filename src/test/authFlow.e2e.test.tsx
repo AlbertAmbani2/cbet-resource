@@ -10,10 +10,6 @@ import {
   TRAINER_DATA_STORAGE_KEY,
 } from '@shared/constants'
 
-vi.mock('../components/ui/sparkles', () => ({
-  SparklesCore: () => <div data-testid="sparkles" />,
-}))
-
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
